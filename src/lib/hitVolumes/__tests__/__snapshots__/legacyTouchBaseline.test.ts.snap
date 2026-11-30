@@ -1,0 +1,281 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Phase 3 legacy touch projection baseline > 320x568 > bookshelf metrics 1`] = `
+{
+  "area": 5554.002,
+  "minDimension": 46.611,
+  "visible": false,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 320x568 > desk metrics 1`] = `
+{
+  "area": 3685.195,
+  "minDimension": 54.125,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 320x568 > drawer metrics 1`] = `
+{
+  "area": 1207.792,
+  "minDimension": 32.303,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 320x568 > photos metrics 1`] = `
+{
+  "area": 4049.272,
+  "minDimension": 49.388,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 320x568 > window metrics 1`] = `
+{
+  "area": 3936.457,
+  "minDimension": 59.583,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 360x640 > bookshelf metrics 1`] = `
+{
+  "area": 7020.828,
+  "minDimension": 52.384,
+  "visible": false,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 360x640 > desk metrics 1`] = `
+{
+  "area": 4663.989,
+  "minDimension": 60.888,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 360x640 > drawer metrics 1`] = `
+{
+  "area": 1528.797,
+  "minDimension": 36.342,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 360x640 > photos metrics 1`] = `
+{
+  "area": 5127.284,
+  "minDimension": 55.575,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 360x640 > window metrics 1`] = `
+{
+  "area": 4984.765,
+  "minDimension": 67.049,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 375x667 > bookshelf metrics 1`] = `
+{
+  "area": 7615.157,
+  "minDimension": 54.549,
+  "visible": false,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 375x667 > desk metrics 1`] = `
+{
+  "area": 5060.723,
+  "minDimension": 63.424,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 375x667 > drawer metrics 1`] = `
+{
+  "area": 1658.916,
+  "minDimension": 37.856,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 375x667 > photos metrics 1`] = `
+{
+  "area": 5564.299,
+  "minDimension": 57.895,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 375x667 > window metrics 1`] = `
+{
+  "area": 5409.748,
+  "minDimension": 69.849,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 390x844 > bookshelf metrics 1`] = `
+{
+  "area": 7144.162,
+  "minDimension": 50.249,
+  "visible": false,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 390x844 > desk metrics 1`] = `
+{
+  "area": 5460.444,
+  "minDimension": 65.594,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 390x844 > drawer metrics 1`] = `
+{
+  "area": 1818.105,
+  "minDimension": 39.501,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 390x844 > photos metrics 1`] = `
+{
+  "area": 6355.617,
+  "minDimension": 61.936,
+  "visible": false,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 390x844 > window metrics 1`] = `
+{
+  "area": 6227.262,
+  "minDimension": 74.938,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 393x852 > bookshelf metrics 1`] = `
+{
+  "area": 7245.727,
+  "minDimension": 50.583,
+  "visible": false,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 393x852 > desk metrics 1`] = `
+{
+  "area": 5544.649,
+  "minDimension": 66.095,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 393x852 > drawer metrics 1`] = `
+{
+  "area": 1846.372,
+  "minDimension": 39.806,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 393x852 > photos metrics 1`] = `
+{
+  "area": 6456.686,
+  "minDimension": 62.427,
+  "visible": false,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 393x852 > window metrics 1`] = `
+{
+  "area": 6326.703,
+  "minDimension": 75.534,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 412x915 > bookshelf metrics 1`] = `
+{
+  "area": 7834.193,
+  "minDimension": 52.288,
+  "visible": false,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 412x915 > desk metrics 1`] = `
+{
+  "area": 6091.845,
+  "minDimension": 69.245,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 412x915 > drawer metrics 1`] = `
+{
+  "area": 2031.998,
+  "minDimension": 41.743,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 412x915 > photos metrics 1`] = `
+{
+  "area": 7139.354,
+  "minDimension": 65.652,
+  "visible": false,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 412x915 > window metrics 1`] = `
+{
+  "area": 7001.804,
+  "minDimension": 79.462,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 430x932 > bookshelf metrics 1`] = `
+{
+  "area": 8675.645,
+  "minDimension": 55.353,
+  "visible": false,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 430x932 > desk metrics 1`] = `
+{
+  "area": 6637.845,
+  "minDimension": 72.318,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 430x932 > drawer metrics 1`] = `
+{
+  "area": 2210.372,
+  "minDimension": 43.553,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 430x932 > photos metrics 1`] = `
+{
+  "area": 7729.228,
+  "minDimension": 68.302,
+  "visible": true,
+}
+`;
+
+exports[`Phase 3 legacy touch projection baseline > 430x932 > window metrics 1`] = `
+{
+  "area": 7573.562,
+  "minDimension": 82.643,
+  "visible": true,
+}
+`;

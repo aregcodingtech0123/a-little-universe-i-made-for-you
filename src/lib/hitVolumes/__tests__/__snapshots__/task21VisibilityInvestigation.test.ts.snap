@@ -1,0 +1,251 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Task 2.1: bookshelf visibility root cause > legacy home fails on every phone viewport due to left-edge overflow (not projection mismatch) 1`] = `
+{
+  "320x568": {
+    "bottom": -102.61,
+    "left": 9.98,
+    "right": -267.36,
+    "top": -154.24,
+  },
+  "360x640": {
+    "bottom": -109.95,
+    "left": 10.18,
+    "right": -301.8,
+    "top": -168.02,
+  },
+  "375x667": {
+    "bottom": -119.45,
+    "left": 10.26,
+    "right": -314.71,
+    "top": -179.94,
+  },
+  "390x844": {
+    "bottom": -203.99,
+    "left": 5.71,
+    "right": -329.46,
+    "top": -265.84,
+  },
+  "393x852": {
+    "bottom": -207.22,
+    "left": 5.66,
+    "right": -332.07,
+    "top": -269.54,
+  },
+  "412x915": {
+    "bottom": -233.98,
+    "left": 5.02,
+    "right": -348.73,
+    "top": -299.19,
+  },
+  "430x932": {
+    "bottom": -237.54,
+    "left": 5.44,
+    "right": -364.09,
+    "top": -305.73,
+  },
+}
+`;
+
+exports[`Task 2.1: photo wall visibility (exact HitArea) > 320x568 overflow(px) and setViewOffset parity 1`] = `
+{
+  "overflow": {
+    "bottom": -192.57,
+    "left": -219.44,
+    "right": -2.57,
+    "top": -134.04,
+  },
+  "visible": true,
+  "worstCorner": {
+    "outside": {
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+    },
+    "screen": [
+      227.44,
+      239.32,
+    ],
+    "world": [
+      1.18,
+      1.43,
+      -2.5,
+    ],
+  },
+}
+`;
+
+exports[`Task 2.1: photo wall visibility (exact HitArea) > 360x640 overflow(px) and setViewOffset parity 1`] = `
+{
+  "overflow": {
+    "bottom": -211.14,
+    "left": -247.89,
+    "right": -3.85,
+    "top": -145.28,
+  },
+  "visible": true,
+  "worstCorner": {
+    "outside": {
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+    },
+    "screen": [
+      255.89,
+      260.73,
+    ],
+    "world": [
+      1.18,
+      1.43,
+      -2.5,
+    ],
+  },
+}
+`;
+
+exports[`Task 2.1: photo wall visibility (exact HitArea) > 375x667 overflow(px) and setViewOffset parity 1`] = `
+{
+  "overflow": {
+    "bottom": -224.86,
+    "left": -258.56,
+    "right": -4.33,
+    "top": -156.25,
+  },
+  "visible": true,
+  "worstCorner": {
+    "outside": {
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+    },
+    "screen": [
+      266.56,
+      274.01,
+    ],
+    "world": [
+      1.18,
+      1.43,
+      -2.5,
+    ],
+  },
+}
+`;
+
+exports[`Task 2.1: photo wall visibility (exact HitArea) > 390x844 overflow(px) and setViewOffset parity 1`] = `
+{
+  "overflow": {
+    "bottom": -311.74,
+    "left": -271.8,
+    "right": 0.42,
+    "top": -238.32,
+  },
+  "visible": false,
+  "worstCorner": {
+    "outside": {
+      "bottom": 0,
+      "left": 0,
+      "right": 0.41542988712149054,
+      "top": 0,
+    },
+    "screen": [
+      382.42,
+      302.32,
+    ],
+    "world": [
+      2.98,
+      2.53,
+      -2.48,
+    ],
+  },
+}
+`;
+
+exports[`Task 2.1: photo wall visibility (exact HitArea) > 393x852 overflow(px) and setViewOffset parity 1`] = `
+{
+  "overflow": {
+    "bottom": -315.79,
+    "left": -273.97,
+    "right": 0.4,
+    "top": -241.79,
+  },
+  "visible": false,
+  "worstCorner": {
+    "outside": {
+      "bottom": 0,
+      "left": 0,
+      "right": 0.4014862072100982,
+      "top": 0,
+    },
+    "screen": [
+      385.4,
+      305.79,
+    ],
+    "world": [
+      2.98,
+      2.53,
+      -2.48,
+    ],
+  },
+}
+`;
+
+exports[`Task 2.1: photo wall visibility (exact HitArea) > 412x915 overflow(px) and setViewOffset parity 1`] = `
+{
+  "overflow": {
+    "bottom": -347.59,
+    "left": -287.92,
+    "right": 0.66,
+    "top": -269.76,
+  },
+  "visible": false,
+  "worstCorner": {
+    "outside": {
+      "bottom": 0,
+      "left": 0,
+      "right": 0.6620881399572909,
+      "top": 0,
+    },
+    "screen": [
+      404.66,
+      333.76,
+    ],
+    "world": [
+      2.98,
+      2.53,
+      -2.48,
+    ],
+  },
+}
+`;
+
+exports[`Task 2.1: photo wall visibility (exact HitArea) > 430x932 overflow(px) and setViewOffset parity 1`] = `
+{
+  "overflow": {
+    "bottom": -356.33,
+    "left": -300.52,
+    "right": -0.32,
+    "top": -275.37,
+  },
+  "visible": true,
+  "worstCorner": {
+    "outside": {
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+    },
+    "screen": [
+      308.52,
+      407.5,
+    ],
+    "world": [
+      1.18,
+      1.43,
+      -2.5,
+    ],
+  },
+}
+`;

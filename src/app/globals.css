@@ -1,0 +1,36 @@
+:root {
+  --night: #0a0f1d;
+  --navy: #1d2a45;
+  --ink: #151f35;
+  --cream: #efe3cb;
+  --sage: #9aae8c;
+  --emerald: #1f5b48;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--night);
+  color: var(--cream);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+body {
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+canvas {
+  display: block;
+  outline: none;
+}

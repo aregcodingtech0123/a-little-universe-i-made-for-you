@@ -1,0 +1,1 @@
+export { resolveHomePhonePortrait as resolveHomePhonePortraitBridged } from "./homePhoneCamera";

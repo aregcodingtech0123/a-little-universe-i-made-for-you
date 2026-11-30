@@ -1,0 +1,81 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Task 3 fitHeight selection (exhaustive) > reports grid and global F* 1`] = `
+{
+  "fitHeightPhone": 5.4,
+  "gridFloor": 0.35,
+  "gridLen": 102,
+  "minRelativeGain": 0.243,
+  "zoomedCount": 7,
+}
+`;
+
+exports[`Task 3 per-viewport outcomes > 320x568 1`] = `
+{
+  "dCandidate": 4.500522931923828,
+  "dLegacy": 6.125711768451876,
+  "reason": "zoom",
+  "relativeGain": 0.2653061224489795,
+  "zoomed": true,
+}
+`;
+
+exports[`Task 3 per-viewport outcomes > 360x640 1`] = `
+{
+  "dCandidate": 4.644478055322207,
+  "dLegacy": 6.135298171845386,
+  "reason": "zoom",
+  "relativeGain": 0.24299065420560767,
+  "zoomed": true,
+}
+`;
+
+exports[`Task 3 per-viewport outcomes > 375x667 1`] = `
+{
+  "dCandidate": 4.553183438602892,
+  "dLegacy": 6.138365820931307,
+  "reason": "zoom",
+  "relativeGain": 0.25824175824175827,
+  "zoomed": true,
+}
+`;
+
+exports[`Task 3 per-viewport outcomes > 390x844 1`] = `
+{
+  "dCandidate": 4.174298608877765,
+  "dLegacy": 7.468545659188709,
+  "reason": "zoom",
+  "relativeGain": 0.4410828025477707,
+  "zoomed": true,
+}
+`;
+
+exports[`Task 3 per-viewport outcomes > 393x852 1`] = `
+{
+  "dCandidate": 4.1608608238541045,
+  "dLegacy": 7.4817853660480935,
+  "reason": "zoom",
+  "relativeGain": 0.4438679245283019,
+  "zoomed": true,
+}
+`;
+
+exports[`Task 3 per-viewport outcomes > 412x915 1`] = `
+{
+  "dCandidate": 4.065787052989276,
+  "dLegacy": 7.6644691209263875,
+  "reason": "zoom",
+  "relativeGain": 0.46952789699570824,
+  "zoomed": true,
+}
+`;
+
+exports[`Task 3 per-viewport outcomes > 430x932 1`] = `
+{
+  "dCandidate": 4.042998687054397,
+  "dLegacy": 7.480069922302192,
+  "reason": "zoom",
+  "relativeGain": 0.4594972067039106,
+  "zoomed": true,
+}
+`;

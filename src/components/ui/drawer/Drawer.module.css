@@ -1,0 +1,264 @@
+/*
+ * The little drawer's UI: the panel's action, the "Break the seal" button and the note. The
+ * note reuses the reader's paper, wax-seal close and fade (ui/desk/Reader.module.css); this file
+ * only adds what the drawer needs on top.
+ */
+
+/* ---------- the panel's action (drawer view, drawer open) ---------- */
+.copy {
+  margin: 0 0 14px;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: #3b3a3a;
+}
+
+.action {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1px solid var(--emerald);
+  border-radius: 12px;
+  background: var(--emerald);
+  color: var(--cream);
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
+  font-style: italic;
+  cursor: pointer;
+  transition:
+    background 0.25s ease,
+    opacity 0.25s ease;
+}
+
+.action:hover {
+  background: #26705a;
+}
+
+.action[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.action:focus-visible,
+.pill:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 3px;
+}
+
+.hint {
+  margin: 10px 0 0;
+  font-size: 0.78rem;
+  color: rgba(29, 42, 69, 0.6);
+}
+
+/* ---------- "Break the seal": the accessible way to press the wax seal ---------- */
+.pillWrap {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: max(24px, calc(env(safe-area-inset-bottom) + 12px));
+  transform: translate(-50%, 8px);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease,
+    visibility 0s linear 0.35s;
+}
+
+.pillWrap[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition:
+    opacity 0.5s ease 0.1s,
+    transform 0.5s ease 0.1s,
+    visibility 0s;
+}
+
+.pill {
+  min-height: 48px;
+  padding: 0 28px;
+  border: 1px solid rgba(239, 227, 203, 0.4);
+  border-radius: 999px;
+  background: var(--emerald);
+  color: var(--cream);
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-style: italic;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.6);
+  transition: background 0.25s ease;
+}
+
+.pill:hover {
+  background: #26705a;
+}
+
+/* ---------- the note ---------- */
+.note {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+
+/* auto margins centre a short note and fall back to scrolling for a long one */
+.noteBody {
+  margin: auto;
+  max-width: 19em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.noteBody p {
+  margin: 0 0 0.9em;
+  line-height: 1.6;
+}
+
+.symbol {
+  width: 1.9em;
+  height: 1.9em;
+  margin-bottom: 0.5em;
+  color: var(--emerald);
+}
+
+.title {
+  margin: 0;
+  font-weight: 500;
+  font-style: italic;
+  font-size: 1.5em;
+  line-height: 1.2;
+  color: var(--navy);
+}
+
+.subtitle {
+  margin: 0.4em 0 0;
+  font-size: 0.85em;
+  font-style: italic;
+  color: #6b6153;
+}
+
+.rule {
+  width: 3em;
+  height: 0;
+  margin: 1em 0 1.1em;
+  border: 0;
+  border-top: 2px solid var(--sage);
+  opacity: 0.8;
+}
+
+.noteBody .closing {
+  margin-top: 0.3em;
+  font-style: italic;
+  font-size: 0.92em;
+  color: #4a4238;
+}
+
+.detail {
+  width: 1.2em;
+  height: 1.2em;
+  margin-top: 0.4em;
+  color: var(--sage);
+}
+
+/* a short page (a small phone): tighter spacing so the whole note shows without scrolling */
+[data-compact="true"] .note {
+  padding: 16px 20px;
+}
+
+[data-compact="true"] .noteBody {
+  font-size: 0.92em;
+}
+
+[data-compact="true"] .noteBody p {
+  margin-bottom: 0.55em;
+  line-height: 1.5;
+}
+
+[data-compact="true"] .symbol {
+  width: 1.5em;
+  height: 1.5em;
+  margin-bottom: 0.15em;
+}
+
+[data-compact="true"] .rule {
+  margin: 0.7em 0 0.8em;
+}
+
+/* short phones: the copy and the button must fit the sheet without a hint line */
+@media (orientation: portrait) and (max-height: 640px) {
+  .hint {
+    display: none;
+  }
+
+  .copy {
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .hint {
+    display: none;
+  }
+
+  .copy {
+    font-size: 0.9rem;
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
+}
+
+/*
+ * Task 4.6.2 — phone portrait drawer panel copy/action (stages 0–1). SealPill unchanged (Task 4.6.3).
+ */
+@media (max-width: 767px) and (orientation: portrait) {
+  .copy {
+    margin-bottom: 12px;
+    font-size: clamp(0.92rem, 2.8vw, 0.98rem);
+    line-height: 1.5;
+  }
+
+  .action {
+    min-height: 48px;
+    font-size: clamp(1.02rem, 3.6vw, 1.12rem);
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 640px) {
+  .copy {
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 600px) {
+  .copy {
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+    line-height: 1.42;
+  }
+}
+
+/*
+ * Task 4.6.5 — phone portrait note. The compact note keeps its tighter spacing but not its
+ * smaller type: on a 320–360px phone the note has spare height, and the serif is already small.
+ * Short landscape screens keep the 0.92em compact type above.
+ */
+@media (max-width: 767px) and (orientation: portrait) {
+  [data-compact="true"] .noteBody {
+    font-size: 1em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action,
+  .pill,
+  .pillWrap,
+  .pillWrap[data-visible="true"] {
+    /* none, not near-zero: a pending visibility transition would block focus() */
+    transition: none !important;
+  }
+}

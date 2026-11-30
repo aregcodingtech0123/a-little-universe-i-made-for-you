@@ -1,0 +1,824 @@
+/*
+ * Book-specific pages. The book itself reuses the reader's paper, wax seal, page
+ * turn, slip and pager (ui/desk/Reader.module.css); this file only adds what a book
+ * needs on top. Per-book colours arrive as --bk-* custom properties on the page.
+ */
+
+/* ---------- the cover, opened to the left ---------- */
+.endpaper {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 100%;
+  background: var(--bk-endpaper);
+  background: color-mix(in srgb, var(--bk-endpaper) 78%, #000);
+  box-shadow:
+    inset 0 0 0 5px color-mix(in srgb, var(--bk-cover) 88%, #000),
+    inset -30px 0 40px -20px rgba(0, 0, 0, 0.45);
+}
+
+/*
+ * Single-page mode only (data-single): a leaf that has turned lies to the left of the
+ * page, where it would show blank paper over the opened cover. Once it has swung away,
+ * its faces fade out so the left side always shows the cover, as it does on the first
+ * page. The fade is on the faces, not the leaf: opacity on the leaf itself would flatten
+ * its 3D context mid-turn. Turning back shows the faces at once, before the leaf swings.
+ * Spreads never set data-single, so desktop two-page layout is untouched.
+ */
+.leaf[data-single="true"] > div {
+  transition: opacity 0s linear 0s;
+}
+
+.leaf[data-single="true"][data-turned="true"] > div {
+  opacity: 0;
+  /* the leaf's turn takes 0.8s (Reader.module.css); start fading as it settles */
+  transition: opacity 0.3s ease 0.6s;
+}
+
+/* ---------- a printed page ---------- */
+.face {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(26px, 7%, 40px) clamp(20px, 7%, 34px) 70px clamp(30px, 12%, 52px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.face[data-side="left"] {
+  padding-left: clamp(20px, 7%, 34px);
+  padding-right: clamp(30px, 12%, 52px);
+}
+
+/* the gutter: pages curve down into the spine */
+.face::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14%;
+  pointer-events: none;
+}
+
+.face[data-side="right"]::after {
+  left: 0;
+  background: linear-gradient(90deg, rgba(70, 48, 20, 0.26), rgba(70, 48, 20, 0.07) 45%, transparent);
+}
+
+.face[data-side="left"]::after {
+  right: 0;
+  background: linear-gradient(270deg, rgba(70, 48, 20, 0.26), rgba(70, 48, 20, 0.07) 45%, transparent);
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.face .content p {
+  margin: 0;
+}
+
+.folio {
+  position: absolute;
+  top: -14px;
+  right: 0;
+  font-size: 0.72em;
+  font-style: italic;
+  color: #8a7f6f;
+}
+
+.face[data-side="left"] .folio {
+  right: auto;
+  left: 0;
+}
+
+.mark {
+  width: 1.9em;
+  height: 1.9em;
+  flex: none;
+  color: var(--bk-accent);
+  opacity: 0.85;
+}
+
+.blank {
+  margin: auto;
+  color: var(--sage);
+}
+
+/* ---------- The Little Things ---------- */
+.observation {
+  margin: auto;
+  max-width: 17em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7em;
+  text-align: center;
+}
+
+.eyebrow {
+  margin: 0;
+  font-weight: 500;
+  font-style: italic;
+  font-size: 0.88em;
+  line-height: 1.3;
+  color: var(--bk-accent);
+}
+
+.rule {
+  width: 3em;
+  height: 0;
+  margin: 0.2em 0;
+  border: 0;
+  border-top: 2px solid var(--sage);
+  opacity: 0.8;
+}
+
+.obsText {
+  font-size: 1.22em;
+  line-height: 1.55;
+  font-style: italic;
+}
+
+/* ---------- Little Moments: a scrapbook ---------- */
+.face[data-kind="memories"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 14%, rgba(154, 174, 140, 0.26), transparent 46%),
+    radial-gradient(circle at 86% 88%, rgba(196, 154, 74, 0.14), transparent 44%),
+    repeating-linear-gradient(45deg, rgba(120, 84, 40, 0.045) 0 2px, transparent 2px 9px);
+}
+
+.memories {
+  margin: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.polaroids {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.polaroids[data-count="2"] .polaroid {
+  width: 52%;
+}
+
+.polaroids[data-count="2"] .polaroid:first-child {
+  align-self: flex-start;
+}
+
+.polaroids[data-count="2"] .polaroid:last-child {
+  align-self: flex-end;
+  margin-top: -3%;
+}
+
+.polaroid {
+  position: relative;
+  width: 66%;
+  aspect-ratio: 0.84;
+  perspective: 900px;
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.35s ease;
+}
+
+.polaroid:hover {
+  transform: rotate(var(--tilt, 0deg)) translateY(-3px);
+}
+
+/* washi tape holding it down */
+.polaroid::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -9px;
+  left: 50%;
+  width: 52px;
+  height: 17px;
+  transform: translateX(-50%) rotate(-3deg);
+  background: rgba(154, 174, 140, 0.72);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+}
+
+.card {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.4, 0.1, 0.2, 1);
+}
+
+.polaroid[data-flipped="true"] .card {
+  transform: rotateY(180deg);
+}
+
+.cardFace {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 7% 7% 0;
+  background: #fbf8f0;
+  box-shadow:
+    0 8px 18px -8px rgba(40, 25, 10, 0.55),
+    0 0 0 1px rgba(0, 0, 0, 0.06);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.cardBack {
+  align-items: center;
+  justify-content: center;
+  padding: 10%;
+  background: #f3ecda;
+  transform: rotateY(180deg);
+}
+
+.photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 70% 30%, rgba(255, 244, 220, 0.85) 0 9%, transparent 10%),
+    linear-gradient(165deg, #cfd9c3, #e8dcc0 62%, #d3bd98);
+}
+
+.photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photoPlaceholder {
+  padding: 0.3em 0.6em;
+  border: 1px dashed rgba(29, 42, 69, 0.4);
+  font-size: 0.7em;
+  font-style: italic;
+  color: rgba(29, 42, 69, 0.7);
+}
+
+.caption {
+  display: block;
+  margin-top: 0.6em;
+  text-align: center;
+  font-size: 0.82em;
+  font-style: italic;
+  line-height: 1.2;
+  color: #3b362f;
+}
+
+.date {
+  display: block;
+  margin-top: 0.2em;
+  text-align: center;
+  font-size: 0.66em;
+  letter-spacing: 0.06em;
+  color: #7a6f60;
+}
+
+.backNote {
+  text-align: center;
+  font-size: 0.88em;
+  font-style: italic;
+  line-height: 1.5;
+  color: #4a4238;
+}
+
+.flip {
+  position: absolute;
+  inset: -4px;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.flip:focus-visible,
+.insert:focus-visible {
+  outline: 2px solid var(--bk-accent);
+  outline-offset: 3px;
+}
+
+.pageNote {
+  text-align: center;
+  font-size: 0.85em;
+  font-style: italic;
+  color: #6b6153;
+}
+
+/* ---------- Places We Could Visit: a travel journal ---------- */
+.place {
+  margin: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+}
+
+.placeArt {
+  position: relative;
+  flex: none;
+  aspect-ratio: 16 / 10;
+}
+
+.placeArt img,
+.artPlaceholder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(29, 42, 69, 0.2);
+}
+
+.artPlaceholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  font-size: 0.74em;
+  font-style: italic;
+  color: rgba(29, 42, 69, 0.65);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 22px, rgba(29, 42, 69, 0.07) 22px 23px),
+    repeating-linear-gradient(90deg, transparent 0 22px, rgba(29, 42, 69, 0.07) 22px 23px),
+    linear-gradient(160deg, rgba(154, 174, 140, 0.5), rgba(232, 220, 192, 0.7));
+}
+
+.artIcon {
+  width: 2em;
+  height: 2em;
+  color: var(--bk-accent);
+}
+
+/* a travel stamp pressed over the picture's lower corner (clear of the wax seal) */
+.stamp {
+  position: absolute;
+  z-index: 1;
+  right: 2px;
+  bottom: -30px;
+  width: 78px;
+  height: 78px;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  border: 2px double var(--bk-accent);
+  border-radius: 50%;
+  background: rgba(245, 237, 221, 0.88);
+  color: var(--bk-accent);
+  font: 500 7px/1.3 var(--font-sans);
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-transform: uppercase;
+  transform: rotate(-12deg);
+}
+
+.placeTitle {
+  margin: 0.25em 0 0;
+  font-weight: 500;
+  font-style: italic;
+  font-size: 1.4em;
+  line-height: 1.2;
+  color: var(--navy);
+}
+
+.placeDesc {
+  font-size: 0.95em;
+  line-height: 1.5;
+}
+
+.why {
+  padding: 0.1em 0 0.1em 0.8em;
+  border-left: 2px solid var(--sage);
+}
+
+.whyLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-bottom: 0.4em;
+  font: 500 10.5px/1 var(--font-sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bk-accent);
+}
+
+.pin {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.why p {
+  font-size: 0.88em;
+  font-style: italic;
+  line-height: 1.45;
+}
+
+/* ---------- Someday ---------- */
+.activity {
+  margin: auto;
+  max-width: 16em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7em;
+  text-align: center;
+}
+
+.badge {
+  position: relative;
+  width: 5em;
+  height: 5em;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--bk-gold);
+  border-radius: 50%;
+  color: var(--bk-accent);
+  background: radial-gradient(circle, rgba(255, 250, 235, 0.75), transparent 72%);
+}
+
+.badge::before,
+.badge::after {
+  position: absolute;
+  color: var(--bk-gold);
+  font-variant-emoji: text;
+  line-height: 1;
+}
+
+.badge::before {
+  content: "✦";
+  top: -0.15em;
+  right: -0.35em;
+  font-size: 0.9em;
+}
+
+.badge::after {
+  content: "✧";
+  bottom: 0.1em;
+  left: -0.5em;
+  font-size: 0.8em;
+}
+
+.badgeIcon {
+  width: 2.6em;
+  height: 2.6em;
+}
+
+.activityTitle {
+  margin: 0;
+  font-weight: 500;
+  font-style: italic;
+  font-size: 1.5em;
+  line-height: 1.2;
+  color: var(--navy);
+}
+
+.activityText {
+  font-size: 1.05em;
+  line-height: 1.55;
+}
+
+/* ---------- passage & finale pages ---------- */
+.face[data-kind="passage"]::before,
+.face[data-kind="finale"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(38, 54, 90, 0.4) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 82% 22%, rgba(38, 54, 90, 0.32) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 70% 78%, rgba(38, 54, 90, 0.36) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 24% 84%, rgba(38, 54, 90, 0.3) 0 1.4px, transparent 2.2px),
+    radial-gradient(circle at 50% 8%, rgba(38, 54, 90, 0.28) 0 1px, transparent 1.8px);
+}
+
+.passage {
+  margin: auto;
+  max-width: 15em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1em;
+  text-align: center;
+}
+
+.passageText {
+  font-size: 1.32em;
+  line-height: 1.6;
+  font-style: italic;
+}
+
+/* ---------- inserts: small things tucked into a page ---------- */
+.insert {
+  position: absolute;
+  z-index: 4;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition:
+    transform 0.3s ease,
+    filter 0.3s ease;
+}
+
+.flower {
+  top: 11%;
+  right: 3%;
+  width: 46px;
+  height: 80px;
+  transform: rotate(14deg);
+}
+
+.flower:hover {
+  transform: rotate(7deg) scale(1.08);
+}
+
+.pressed {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 2px rgba(60, 40, 20, 0.28));
+}
+
+.letter {
+  right: 6%;
+  bottom: 58px;
+  display: grid;
+  place-items: center;
+}
+
+.letter:hover {
+  transform: translateY(-3px) rotate(-2deg);
+}
+
+.envelope {
+  position: relative;
+  display: block;
+  width: 58px;
+  height: 40px;
+  border: 1px solid rgba(120, 90, 50, 0.5);
+  background: #f6efde;
+  box-shadow: 0 4px 9px rgba(40, 25, 10, 0.35);
+  transform: rotate(-6deg);
+}
+
+.flap {
+  position: absolute;
+  inset: 0;
+  background: #e6d8b6;
+  clip-path: polygon(0 0, 100% 0, 50% 60%);
+  border-bottom: 1px solid rgba(120, 90, 50, 0.5);
+}
+
+.secret {
+  right: 11%;
+  bottom: 82px;
+  width: 48px;
+  height: 48px;
+  color: #c3922c;
+  animation: twinkle 3.4s ease-in-out infinite;
+}
+
+.secret:hover {
+  transform: scale(1.14) rotate(8deg);
+  filter: brightness(1.1);
+}
+
+.secretGlyph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 6px rgba(232, 201, 126, 0.9));
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.78;
+    scale: 0.96;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.06;
+  }
+}
+
+/* the bookmark lies in the gutter of the right-hand page; the 3D book has the same one */
+.ribbon {
+  position: absolute;
+  z-index: 12;
+  left: 3.5%;
+  top: 0;
+  bottom: -8%;
+  width: 6%;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent 30%, rgba(255, 255, 255, 0.12) 62%, rgba(0, 0, 0, 0.14)),
+    var(--bk-ribbon);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 93%, 0 100%);
+}
+
+/* ---------- the insert's slip ---------- */
+/* A compact sheet laid on the page (the notebook's notes are larger). The attribute raises
+   specificity above the reader's .slip, whose inset reaches past the page. */
+.insertSlip[data-kind] {
+  inset: 11% 6%;
+}
+
+.slipOrnament {
+  display: block;
+  width: 1.7em;
+  height: 1.7em;
+  margin-bottom: 8px;
+  color: var(--bk-accent);
+}
+
+/* ---------- small pages: smaller type, tighter margins ---------- */
+[data-compact="true"] .face {
+  padding-top: 20px;
+  padding-bottom: 60px;
+}
+
+[data-compact="true"] .obsText,
+[data-compact="true"] .passageText {
+  font-size: 1.08em;
+}
+
+[data-compact="true"] .placeArt {
+  aspect-ratio: 16 / 6;
+}
+
+/* a phone on its side: the page is wide and short, so photographs sit side by side */
+@media (orientation: landscape) {
+  [data-compact="true"] .polaroids {
+    flex-direction: row;
+    justify-content: center;
+    gap: 6%;
+  }
+
+  [data-compact="true"] .polaroids[data-count="2"] .polaroid,
+  [data-compact="true"] .polaroid {
+    width: 36%;
+    align-self: auto;
+    margin: 0;
+  }
+
+  [data-compact="true"] .placeArt {
+    aspect-ratio: 16 / 4.6;
+  }
+
+  [data-compact="true"] .stamp {
+    width: 62px;
+    height: 62px;
+    bottom: -24px;
+  }
+
+  [data-compact="true"] .place {
+    gap: 0.4em;
+  }
+}
+
+[data-compact="true"] .badge {
+  width: 3.6em;
+  height: 3.6em;
+}
+
+[data-compact="true"] .polaroids[data-count="2"] .polaroid,
+[data-compact="true"] .polaroid {
+  width: 40%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .polaroid,
+  .insert,
+  .leaf[data-single="true"] > div,
+  .leaf[data-single="true"][data-turned="true"] > div {
+    transition: none !important;
+  }
+
+  .secret {
+    animation: none !important;
+  }
+}
+
+/*
+ * Task 4.3 — phone portrait book pages (all five books share Reader pager/seal rules from
+ * Reader.module.css Task 4.2). Tablet and desktop rules above are unchanged.
+ */
+@media (max-width: 767px) and (orientation: portrait) {
+  .face {
+    padding: clamp(14px, 4.2vw, 26px) clamp(14px, 5vw, 22px)
+      calc(58px + env(safe-area-inset-bottom, 0px)) clamp(16px, 7vw, 34px);
+    line-height: 1.55;
+  }
+
+  .face[data-side="left"] {
+    padding-left: clamp(14px, 5vw, 22px);
+    padding-right: clamp(16px, 7vw, 34px);
+  }
+
+  .obsText,
+  .passageText {
+    font-size: clamp(1.02rem, 3.1vw, 1.18rem);
+  }
+
+  .placeTitle,
+  .activityTitle {
+    font-size: clamp(1.18rem, 4.2vw, 1.38rem);
+  }
+
+  .placeDesc,
+  .activityText,
+  .why p {
+    font-size: clamp(0.9rem, 2.6vw, 0.98rem);
+  }
+
+  .insertSlip[data-kind] {
+    inset: 10% 5%;
+  }
+
+  .caption,
+  .pageNote {
+    font-size: clamp(0.78rem, 2.4vw, 0.85rem);
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 640px) {
+  [data-compact="true"] .face {
+    padding-top: 14px;
+    padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+  }
+
+  [data-compact="true"] .polaroids[data-count="2"] .polaroid,
+  [data-compact="true"] .polaroid {
+    width: 52%;
+  }
+
+  [data-compact="true"] .placeArt {
+    aspect-ratio: 16 / 7;
+  }
+
+  .stamp {
+    width: 64px;
+    height: 64px;
+    bottom: -24px;
+    font-size: 6.5px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 600px) {
+  .face {
+    padding: 12px 14px calc(54px + env(safe-area-inset-bottom, 0px)) 16px;
+  }
+
+  .obsText,
+  .passageText {
+    font-size: 1.02rem;
+  }
+
+  .folio {
+    top: -10px;
+    font-size: 0.68em;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 700px) {
+  .face {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  [data-compact="true"] .face {
+    padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+  }
+}

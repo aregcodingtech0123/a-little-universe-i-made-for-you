@@ -1,0 +1,1162 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  color: var(--cream);
+}
+
+.overlay button {
+  pointer-events: auto;
+}
+
+/* ---------- title ---------- */
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-serif);
+  font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+  letter-spacing: 0.02em;
+  font-style: italic;
+  opacity: 0.88;
+}
+
+.titleMark {
+  color: var(--sage);
+  font-style: normal;
+  font-size: 0.8em;
+}
+
+/* ---------- home hint + chips ---------- */
+.nav {
+  position: absolute;
+  left: 50%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  transform: translate(-50%, 8px);
+  width: min(92vw, 640px);
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease,
+    visibility 0s linear 0.6s;
+}
+
+.nav[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition:
+    opacity 0.8s ease 0.1s,
+    transform 0.8s ease 0.1s,
+    visibility 0s;
+}
+
+.hint {
+  margin: 0 0 12px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  color: var(--cream);
+  opacity: 0.85;
+  min-height: 1.4em;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6);
+}
+
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.chip {
+  font: inherit;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cream);
+  background: rgba(16, 24, 41, 0.55);
+  border: 1px solid rgba(239, 227, 203, 0.18);
+  border-radius: 999px;
+  padding: 8px 14px;
+  min-height: 44px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.chip:hover,
+.chip[data-active="true"] {
+  background: rgba(31, 91, 72, 0.7);
+  border-color: rgba(154, 174, 140, 0.6);
+}
+
+.chip:disabled {
+  cursor: default;
+}
+
+.chip:focus-visible,
+.back:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 3px;
+}
+
+/* ---------- back ---------- */
+.back {
+  position: absolute;
+  z-index: 2;
+  top: max(64px, calc(env(safe-area-inset-top) + 56px));
+  left: max(20px, env(safe-area-inset-left));
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--cream);
+  background: rgba(16, 24, 41, 0.65);
+  border: 1px solid rgba(239, 227, 203, 0.22);
+  border-radius: 999px;
+  padding: 10px 18px;
+  min-height: 44px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-6px);
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease,
+    visibility 0s linear 0.4s,
+    background 0.25s ease;
+}
+
+.back[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 0.5s ease 0.2s,
+    transform 0.5s ease 0.2s,
+    visibility 0s,
+    background 0.25s ease;
+}
+
+.back:hover {
+  background: rgba(31, 91, 72, 0.75);
+}
+
+/* ---------- detail panel ---------- */
+.panel {
+  position: absolute;
+  right: max(24px, env(safe-area-inset-right));
+  top: 50%;
+  width: min(360px, 38vw);
+  transform: translate(16px, -50%);
+  padding: 28px 28px 22px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(245, 237, 221, 0.97), rgba(227, 207, 169, 0.95));
+  color: var(--ink);
+  box-shadow:
+    0 30px 60px -20px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.4) inset;
+  pointer-events: auto;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.45s ease,
+    transform 0.45s ease,
+    visibility 0s linear 0.45s;
+}
+
+.panel[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--emerald);
+}
+
+.panelTitle {
+  margin: 0 0 12px;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 2rem;
+  line-height: 1.1;
+  color: var(--navy);
+}
+
+.panelBody {
+  margin: 0 0 18px;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: #3b3a3a;
+}
+
+.placeholder {
+  border: 1px dashed rgba(29, 42, 69, 0.3);
+  border-radius: 12px;
+  padding: 18px;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: rgba(29, 42, 69, 0.65);
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.item {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  color: var(--navy);
+  background: rgba(255, 250, 238, 0.45);
+  border: 1px solid rgba(29, 42, 69, 0.22);
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.item[data-active="true"] {
+  border-color: var(--emerald);
+  background: rgba(154, 174, 140, 0.4);
+}
+
+.item[aria-pressed="true"] {
+  color: var(--cream);
+  border-color: var(--emerald);
+  background: var(--emerald);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 2px;
+}
+
+/* ---------- the shelf's books ---------- */
+.books {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.book {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: left;
+  color: var(--navy);
+  background: rgba(255, 250, 238, 0.45);
+  border: 1px solid rgba(29, 42, 69, 0.22);
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.book[data-active="true"] {
+  border-color: var(--emerald);
+  background: rgba(154, 174, 140, 0.4);
+}
+
+.book[aria-pressed="true"] {
+  color: var(--cream);
+  border-color: var(--emerald);
+  background: var(--emerald);
+}
+
+.book:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 2px;
+}
+
+.bookTitle {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.bookSub {
+  font-size: 0.74rem;
+  line-height: 1.3;
+  opacity: 0.7;
+}
+
+.kbd {
+  margin: 14px 0 0;
+  font-size: 0.75rem;
+  color: rgba(29, 42, 69, 0.55);
+}
+
+.kbd kbd {
+  font: inherit;
+  border: 1px solid rgba(29, 42, 69, 0.25);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+/* ---------- short landscape (phones on their side): compact side panel ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* Back joins the panel's column so it never sits on the subject */
+  .back {
+    top: 12px;
+    left: auto;
+    right: max(24px, env(safe-area-inset-right));
+  }
+
+  /* the page needs the whole height; its seal (or Esc) closes it */
+  .back[data-reading="true"] {
+    visibility: hidden;
+  }
+
+  .panel {
+    top: 68px;
+    transform: translateX(16px);
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    padding: 18px 20px 16px;
+  }
+
+  .panel[data-visible="true"] {
+    transform: none;
+  }
+
+  .panelTitle {
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+  }
+
+  .panelBody {
+    font-size: 0.9rem;
+    line-height: 1.45;
+    margin-bottom: 12px;
+  }
+
+  .placeholder {
+    padding: 12px;
+  }
+
+  /* the five books, two to a row, titles only: the whole list fits without scrolling */
+  .books {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .book {
+    padding: 6px 10px;
+  }
+
+  .bookTitle {
+    font-size: 1rem;
+  }
+
+  .bookSub {
+    display: none;
+  }
+
+  .panel[data-for="bookshelf"] .panelBody {
+    display: none;
+  }
+
+  .kbd {
+    display: none;
+  }
+
+  .nav {
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .hint {
+    margin-bottom: 4px;
+  }
+}
+
+/* ---------- portrait: bottom sheet (sizes mirrored in scene/cameraPose.ts) ---------- */
+@media (orientation: portrait) {
+  .panel {
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: auto;
+    max-height: min(40vh, 270px);
+    overflow-y: auto;
+    transform: translateY(24px);
+    padding: 22px 22px 18px;
+  }
+
+  .panel[data-visible="true"] {
+    transform: none;
+  }
+
+  .panelTitle {
+    font-size: 1.6rem;
+  }
+
+  /* titles only, two to a row, so the five books fit the bottom sheet; the sheet has no
+     room left for the shelf's description (the books are the content) */
+  .books {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .panel[data-for="bookshelf"] .panelBody {
+    display: none;
+  }
+
+  .panel[data-for="bookshelf"] .panelTitle {
+    margin-bottom: 10px;
+  }
+
+  .bookSub {
+    display: none;
+  }
+
+  .kbd {
+    display: none;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 640px) {
+  .panel {
+    padding: 16px 20px 14px;
+  }
+
+  .panelBody {
+    margin-bottom: 12px;
+    line-height: 1.45;
+  }
+
+  .placeholder {
+    padding: 10px;
+  }
+
+  .eyebrow {
+    display: none;
+  }
+
+  .panel[data-for="desk"] .panelTitle {
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+  }
+
+  .panel[data-for="desk"] .panelBody {
+    font-size: 0.92rem;
+    margin-bottom: 10px;
+  }
+
+  .panel[data-for="desk"] .items {
+    gap: 6px;
+  }
+}
+
+/* 375x667: the bookshelf sheet's content is 8px taller than its cap (two titles wrap), which made
+   it scroll. Borrow the vertical padding the 640px layout above already uses (16 / 14 instead of
+   22 / 18). Only the bookshelf's sheet, only in this height band. */
+@media (orientation: portrait) and (min-height: 641px) and (max-height: 700px) {
+  .panel[data-for="bookshelf"] {
+    padding-top: 16px;
+    padding-bottom: 14px;
+  }
+}
+
+/*
+ * Short phones (about 320x568): the shelf's five books go back to one column (titles stay on one
+ * line, no wrapping), each a 44px button. That needs a little more than 40% of the screen, so
+ * only the bookshelf's sheet gets a fixed height: 8 + 8 padding and 5 x 44px + 4 x 2px = 244px,
+ * capped at 245. The "Bookshelf" heading is hidden visually (the list's own titles say what it
+ * is) but stays in the DOM: it names the region for screen readers. The camera reserves the
+ * same height: keep it in sync with `short.sheetHeight` in the bookshelf view of lib/hotspots.ts
+ * (read by scene/cameraPose.ts).
+ */
+/* Short portrait home: tighter nav to match overviewInsets bottom reserve (128px tier). */
+@media (orientation: portrait) and (max-height: 600px) {
+  .nav {
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .hint {
+    margin: 0 0 8px;
+    font-size: clamp(0.92rem, 4vw, 1.05rem);
+  }
+
+  .chips {
+    gap: 6px;
+    padding: 0 4px;
+  }
+
+  .chip {
+    font-size: 0.74rem;
+    padding: 8px 12px;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 600px) {
+  .panel[data-for="bookshelf"] {
+    max-height: 245px;
+    padding: 8px 14px;
+  }
+
+  .panel[data-for="bookshelf"] .panelTitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .books {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .book {
+    min-height: 44px;
+    padding: 4px 12px;
+    /* the button is a flex column: centre the one-line title in the 44px */
+    justify-content: center;
+  }
+
+  .bookTitle {
+    font-size: 1rem;
+  }
+}
+
+/*
+ * Task 4.0 — phone portrait foundation (width ≤767 only; matches PHONE_PORTRAIT_MAX_WIDTH in
+ * lib/viewportTier.ts). All `@media (orientation: portrait)` rules above stay as-is so 768×1024
+ * tablet keeps the same computed layout. Later Task 4.x work should prefer these tokens inside
+ * this gate instead of widening portrait rules to phones again.
+ */
+@media (max-width: 767px) and (orientation: portrait) {
+  .overlay {
+    /* env() passthrough — source: .overlay padding and panel/nav safe-area uses below */
+    --phone-safe-top: env(safe-area-inset-top, 0px);
+    --phone-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --phone-safe-left: env(safe-area-inset-left, 0px);
+    --phone-safe-right: env(safe-area-inset-right, 0px);
+
+    /* Source: .nav bottom (line 36); short tier override at max-height 600 (line 514) */
+    --phone-nav-bottom: max(24px, env(safe-area-inset-bottom));
+
+    /* Source: .back top (line 119) */
+    --phone-back-top: max(64px, calc(env(safe-area-inset-top) + 56px));
+
+    /* Source: portrait .panel bottom sheet (lines 415–424) */
+    --phone-sheet-side-inset: 12px;
+    --phone-sheet-bottom: max(12px, env(safe-area-inset-bottom));
+    --phone-sheet-max-height: min(40vh, 270px);
+    --phone-sheet-padding-inline: 22px;
+    --phone-sheet-padding-block-start: 22px;
+    --phone-sheet-padding-block-end: 18px;
+    --phone-sheet-enter-offset: 24px;
+
+    /* Source: bookshelf short sheet (line 535) — consumed in Task 4.x; layout still via rules above */
+    --phone-sheet-max-height-bookshelf-short: 245px;
+
+    /* 3×3 photo grid: 8+8 padding + 3×44 + 2×8 gaps (+ compact title on taller short phones) */
+    --phone-sheet-max-height-photos-short: 210px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 640px) {
+  .overlay {
+    /* Source: portrait max-height 640 .panel padding (line 461) */
+    --phone-sheet-padding-block-start: 16px;
+    --phone-sheet-padding-inline: 20px;
+    --phone-sheet-padding-block-end: 14px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 641px) and (max-height: 700px) {
+  .overlay {
+    /* Source: bookshelf padding band (lines 496–498) */
+    --phone-sheet-padding-block-start: 16px;
+    --phone-sheet-padding-block-end: 14px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 600px) {
+  .overlay {
+    /* Source: short portrait .nav (line 514) */
+    --phone-nav-bottom: max(12px, env(safe-area-inset-bottom));
+
+    /* Source: short bookshelf sheet (lines 535–536) */
+    --phone-sheet-padding-block-start: 8px;
+    --phone-sheet-padding-inline: 14px;
+    --phone-sheet-padding-block-end: 8px;
+  }
+}
+
+/*
+ * Task 4.1 — phone portrait home chrome (≤767 portrait only). Tablet portrait and desktop keep the
+ * rules above; these overrides consume Task 4.0 tokens and do not touch panels or camera insets.
+ */
+@media (max-width: 767px) and (orientation: portrait) {
+  .overlay {
+    padding: max(10px, var(--phone-safe-top)) max(10px, var(--phone-safe-right))
+      max(10px, var(--phone-safe-bottom)) max(10px, var(--phone-safe-left));
+  }
+
+  .title {
+    position: absolute;
+    z-index: 1;
+    top: max(10px, var(--phone-safe-top));
+    left: max(10px, var(--phone-safe-left));
+    right: max(10px, var(--phone-safe-right));
+    width: auto;
+    justify-content: center;
+    text-align: center;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    font-size: clamp(0.92rem, 3.6vw, 1.1rem);
+    line-height: 1.3;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.65);
+    pointer-events: none;
+  }
+
+  .title button {
+    pointer-events: auto;
+  }
+
+  .nav {
+    bottom: var(--phone-nav-bottom);
+    width: min(100%, calc(100vw - 2 * max(10px, var(--phone-safe-left))));
+    max-width: none;
+    box-sizing: border-box;
+    padding-inline: max(2px, var(--phone-safe-left));
+  }
+
+  .hint {
+    margin: 0 auto 10px;
+    padding-inline: 2px;
+    max-width: 20em;
+    font-size: clamp(0.88rem, 3.4vw, 1.05rem);
+    line-height: 1.35;
+  }
+
+  .chips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  .chips > li:last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+  }
+
+  .chips > li:last-child .chip {
+    width: min(100%, 13.5rem);
+  }
+
+  .chip {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.15;
+    font-size: clamp(0.68rem, 2.9vw, 0.76rem);
+    letter-spacing: 0.07em;
+  }
+
+  .back {
+    top: var(--phone-back-top);
+    left: max(10px, var(--phone-safe-left));
+    max-width: min(72vw, 19rem);
+    padding: 10px 16px;
+    min-height: 44px;
+    min-width: 44px;
+    box-sizing: border-box;
+    line-height: 1.2;
+    font-size: 0.86rem;
+  }
+}
+
+/* Tall phones: three chips, then two centred (more horizontal room without crowding the title). */
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 700px) {
+  .chips {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px 6px;
+  }
+
+  .chips > li {
+    display: block;
+    grid-column: span 2;
+  }
+
+  .chips > li:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+
+  .chips > li:nth-child(5) {
+    grid-column: 4 / span 2;
+  }
+
+  .chips > li .chip {
+    width: 100%;
+  }
+
+  .hint {
+    margin-bottom: 12px;
+  }
+}
+
+/* Short phones: keep bottom reserve aligned with overviewInsets; tighter chip copy only here. */
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 600px) {
+  .nav {
+    bottom: var(--phone-nav-bottom);
+  }
+
+  .hint {
+    margin-bottom: 8px;
+    font-size: clamp(0.86rem, 3.2vw, 0.98rem);
+  }
+
+  .chips {
+    gap: 6px;
+  }
+
+  .chip {
+    padding: 8px 10px;
+    font-size: clamp(0.66rem, 2.8vw, 0.72rem);
+  }
+
+  .title {
+    font-size: clamp(0.88rem, 3.4vw, 1rem);
+  }
+
+  .back {
+    font-size: 0.84rem;
+    padding: 10px 14px;
+  }
+}
+
+/*
+ * Task 4.2 — phone portrait desk panel (≤767 only). Uses Task 4.0 sheet tokens; does not change
+ * other hotspots' sheets or tablet/desktop portrait rules above.
+ */
+@media (max-width: 767px) and (orientation: portrait) {
+  .panel[data-for="desk"] {
+    left: var(--phone-sheet-side-inset);
+    right: var(--phone-sheet-side-inset);
+    bottom: var(--phone-sheet-bottom);
+    padding: var(--phone-sheet-padding-block-start) var(--phone-sheet-padding-inline)
+      var(--phone-sheet-padding-block-end);
+    max-height: var(--phone-sheet-max-height);
+    overscroll-behavior: contain;
+  }
+
+  .panel[data-for="desk"] .panelTitle {
+    font-size: clamp(1.35rem, 4.2vw, 1.55rem);
+    margin-bottom: 8px;
+    line-height: 1.15;
+  }
+
+  .panel[data-for="desk"] .panelBody {
+    font-size: clamp(0.88rem, 2.6vw, 0.95rem);
+    line-height: 1.45;
+    margin-bottom: 12px;
+  }
+
+  .panel[data-for="desk"] .eyebrow {
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    margin-bottom: 4px;
+  }
+
+  .panel[data-for="desk"] .items {
+    gap: 8px;
+  }
+
+  .panel[data-for="desk"] .item {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
+    font-size: clamp(0.96rem, 2.8vw, 1.05rem);
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 640px) {
+  .panel[data-for="desk"] .eyebrow {
+    display: none;
+  }
+
+  .panel[data-for="desk"] .panelTitle {
+    font-size: 1.4rem;
+    margin-bottom: 6px;
+  }
+
+  .panel[data-for="desk"] .panelBody {
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+  }
+
+  .panel[data-for="desk"] .items {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 600px) {
+  .panel[data-for="desk"] .panelBody {
+    margin-bottom: 8px;
+    font-size: 0.86rem;
+    line-height: 1.4;
+  }
+
+  .panel[data-for="desk"] .item {
+    padding: 6px 10px;
+    font-size: 0.94rem;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 700px) {
+  .panel[data-for="desk"] .panelBody {
+    margin-bottom: 14px;
+  }
+}
+
+/*
+ * Task 4.3 — phone portrait bookshelf panel (≤767 only). Short-phone 245px sheet, hidden
+ * heading, and single-column list remain in the rules above (max-height: 600); do not change
+ * those dimensions or camera coordination.
+ */
+@media (max-width: 767px) and (orientation: portrait) {
+  .panel[data-for="bookshelf"] {
+    left: var(--phone-sheet-side-inset);
+    right: var(--phone-sheet-side-inset);
+    bottom: var(--phone-sheet-bottom);
+    padding: var(--phone-sheet-padding-block-start) var(--phone-sheet-padding-inline)
+      var(--phone-sheet-padding-block-end);
+    max-height: var(--phone-sheet-max-height);
+    overscroll-behavior: contain;
+  }
+
+  .panel[data-for="bookshelf"] .panelTitle {
+    font-size: clamp(1.35rem, 4.2vw, 1.55rem);
+    margin-bottom: 8px;
+    line-height: 1.15;
+  }
+
+  .books {
+    gap: 8px;
+  }
+
+  .book {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 12px;
+    align-items: center;
+    text-align: center;
+    justify-content: center;
+  }
+
+  .bookTitle {
+    width: 100%;
+    font-size: clamp(0.92rem, 2.8vw, 1.05rem);
+    line-height: 1.2;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 600px) {
+  .panel[data-for="bookshelf"] {
+    max-height: var(--phone-sheet-max-height-bookshelf-short);
+  }
+
+  .books {
+    gap: 2px;
+  }
+
+  .book {
+    padding: 4px 12px;
+    justify-content: center;
+  }
+
+  .bookTitle {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 640px) {
+  .panel[data-for="bookshelf"] .panelTitle {
+    margin-bottom: 6px;
+    font-size: 1.4rem;
+  }
+
+  .books {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 641px) and (max-height: 700px) {
+  .books {
+    gap: 6px;
+  }
+
+  .bookTitle {
+    font-size: clamp(0.88rem, 2.6vw, 0.98rem);
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 700px) {
+  .books {
+    gap: 8px;
+  }
+
+  .panel[data-for="bookshelf"] .panelTitle {
+    margin-bottom: 10px;
+  }
+}
+
+/*
+ * Task 4.4 — phone portrait window panel (≤767 only). Bottom sheet tokens from Task 4.0; one
+ * scroll surface on `.panel` (Window controls stay overflow visible inside).
+ */
+@media (max-width: 767px) and (orientation: portrait) {
+  .panel[data-for="window"] {
+    left: var(--phone-sheet-side-inset);
+    right: var(--phone-sheet-side-inset);
+    bottom: var(--phone-sheet-bottom);
+    padding: var(--phone-sheet-padding-block-start) var(--phone-sheet-padding-inline)
+      var(--phone-sheet-padding-block-end);
+    max-height: var(--phone-sheet-max-height);
+    overscroll-behavior: contain;
+  }
+
+  .panel[data-for="window"] .panelTitle {
+    font-size: clamp(1.35rem, 4.2vw, 1.55rem);
+    margin-bottom: 6px;
+    line-height: 1.15;
+  }
+
+  .panel[data-for="window"] .eyebrow {
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    margin-bottom: 4px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 640px) {
+  .panel[data-for="window"] .eyebrow {
+    display: none;
+  }
+
+  .panel[data-for="window"] .panelTitle {
+    font-size: 1.4rem;
+    margin-bottom: 4px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 600px) {
+  .panel[data-for="window"] {
+    padding-top: var(--phone-sheet-padding-block-start);
+    padding-bottom: var(--phone-sheet-padding-block-end);
+  }
+
+  .panel[data-for="window"] .panelTitle {
+    font-size: 1.32rem;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 700px) {
+  .panel[data-for="window"] .panelTitle {
+    margin-bottom: 8px;
+  }
+}
+
+/*
+ * Task 4.5.3 — phone portrait photo wall panel (≤767 only). Bottom sheet tokens from Task 4.0;
+ * nine numbered buttons in a 3×3 grid (Photos.module.css); sheet may scroll, not the document.
+ */
+@media (max-width: 767px) and (orientation: portrait) {
+  .panel[data-for="photos"] {
+    left: var(--phone-sheet-side-inset);
+    right: var(--phone-sheet-side-inset);
+    bottom: var(--phone-sheet-bottom);
+    padding: var(--phone-sheet-padding-block-start) var(--phone-sheet-padding-inline)
+      var(--phone-sheet-padding-block-end);
+    max-height: var(--phone-sheet-max-height);
+    overscroll-behavior: contain;
+    overflow-x: hidden;
+    box-sizing: border-box;
+  }
+
+  .panel[data-for="photos"] .eyebrow {
+    display: none;
+  }
+
+  .panel[data-for="photos"] .panelTitle {
+    font-size: clamp(1.32rem, 4vw, 1.5rem);
+    margin-bottom: 6px;
+    line-height: 1.15;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 640px) {
+  .panel[data-for="photos"] .panelTitle {
+    font-size: 1.28rem;
+    margin-bottom: 4px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 600px) {
+  .panel[data-for="photos"] {
+    max-height: var(--phone-sheet-max-height-photos-short);
+    padding: 8px var(--phone-sheet-padding-inline) 8px;
+  }
+
+  /* Title stays for `#detail-title` / screen readers; numbers carry the visible affordance. */
+  .panel[data-for="photos"] .panelTitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 641px) and (max-height: 700px) {
+  .panel[data-for="photos"] {
+    padding-top: 16px;
+    padding-bottom: 14px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 700px) {
+  .panel[data-for="photos"] .panelTitle {
+    margin-bottom: 8px;
+  }
+}
+
+/*
+ * Task 4.6.2 — phone portrait little drawer panel (≤767 only; stages 0–1). Bottom sheet tokens
+ * from Task 4.0; copy and action in Drawer.module.css; sheet scrolls internally if needed.
+ */
+@media (max-width: 767px) and (orientation: portrait) {
+  .panel[data-for="drawer"] {
+    left: var(--phone-sheet-side-inset);
+    right: var(--phone-sheet-side-inset);
+    bottom: var(--phone-sheet-bottom);
+    padding: var(--phone-sheet-padding-block-start) var(--phone-sheet-padding-inline)
+      var(--phone-sheet-padding-block-end);
+    max-height: var(--phone-sheet-max-height);
+    overscroll-behavior: contain;
+    overflow-x: hidden;
+    box-sizing: border-box;
+  }
+
+  .panel[data-for="drawer"] .panelTitle {
+    font-size: clamp(1.35rem, 4.2vw, 1.55rem);
+    margin-bottom: 6px;
+    line-height: 1.15;
+  }
+
+  .panel[data-for="drawer"] .eyebrow {
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    margin-bottom: 4px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 640px) {
+  .panel[data-for="drawer"] .eyebrow {
+    display: none;
+  }
+
+  .panel[data-for="drawer"] .panelTitle {
+    font-size: 1.4rem;
+    margin-bottom: 4px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 600px) {
+  .panel[data-for="drawer"] {
+    padding-top: var(--phone-sheet-padding-block-start);
+    padding-bottom: var(--phone-sheet-padding-block-end);
+  }
+
+  .panel[data-for="drawer"] .panelTitle {
+    font-size: 1.32rem;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 700px) {
+  .panel[data-for="drawer"] .panelTitle {
+    margin-bottom: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav,
+  .nav[data-visible="true"],
+  .back,
+  .back[data-visible="true"],
+  .panel,
+  .panel[data-visible="true"] {
+    /* none, not near-zero: a pending visibility transition would block focus() */
+    transition: none !important;
+  }
+}

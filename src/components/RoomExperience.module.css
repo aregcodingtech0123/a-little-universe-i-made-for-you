@@ -1,0 +1,41 @@
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--night);
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  /* no browser panning/zooming gestures on the 3D surface; taps stay snappy */
+  touch-action: none;
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 45%, transparent 55%, rgba(5, 8, 16, 0.55) 100%);
+}
+
+/* Fade-in from black once WebGL is ready */
+.curtain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--night);
+  opacity: 1;
+  transition: opacity 1.4s ease 0.15s;
+}
+
+.stage[data-ready="true"] .curtain {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curtain {
+    transition-duration: 0.01s;
+  }
+}

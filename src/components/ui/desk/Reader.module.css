@@ -1,0 +1,537 @@
+/* The page lies over the 3D paper; its box comes from readerRect(). */
+.reader {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  /* the room stays visible, only the lamplight gathers around the page */
+  background: radial-gradient(ellipse 75% 75% at 50% 50%, transparent 35%, rgba(5, 8, 16, 0.6) 100%);
+  transition:
+    opacity 0.28s ease,
+    visibility 0s linear 0.28s;
+}
+
+.reader[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.5s ease,
+    visibility 0s;
+}
+
+.page {
+  --line: 32px;
+  position: absolute;
+  color: #2f2b28;
+  font-family: var(--font-serif);
+  font-size: clamp(1.1rem, 1.5vw, 1.28rem);
+  line-height: 1.6;
+}
+
+.page[data-compact="true"] {
+  --line: 26px;
+}
+
+.reader[data-visible="true"] .page {
+  pointer-events: auto;
+}
+
+.paper {
+  position: absolute;
+  inset: 0;
+  background-color: #ece1c9;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .12 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 60% 30%, rgba(255, 246, 224, 0.6), transparent 65%);
+  box-shadow: inset 0 0 60px rgba(120, 84, 40, 0.16);
+}
+
+.paper p {
+  margin: 0 0 1em;
+}
+
+.heading {
+  margin: 0 0 0.8em;
+  font-weight: 500;
+  font-style: italic;
+  font-size: 1.5em;
+  line-height: 1.2;
+  color: var(--navy);
+}
+
+/* ---------- letter ---------- */
+.letter::before {
+  /* the crease left by the envelope, under the ink */
+  content: "";
+  position: absolute;
+  inset: calc(50% - 9px) 0 auto;
+  height: 18px;
+  z-index: -1;
+  background: linear-gradient(transparent, rgba(110, 80, 45, 0.13) 50%, transparent);
+}
+
+.letter {
+  z-index: 0; /* own stacking context for the crease */
+  padding: clamp(24px, 6%, 56px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  box-shadow:
+    inset 0 0 60px rgba(120, 84, 40, 0.16),
+    0 24px 60px -18px rgba(0, 0, 0, 0.65);
+}
+
+.letter:focus-visible,
+.seal:focus-visible,
+.pager button:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 3px;
+}
+
+/* ---------- wax seal close ---------- */
+.seal {
+  position: absolute;
+  z-index: 20;
+  top: -14px;
+  right: -14px;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 47% 53% 50% 50% / 52% 48% 53% 47%;
+  background: radial-gradient(circle at 38% 32%, #b24a42, #8a2f2c 55%, #6d2321);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 5px rgba(60, 12, 12, 0.18);
+  color: #f3dcc8;
+  font: 400 1.7rem/1 var(--font-serif);
+  cursor: pointer;
+  transition:
+    transform 0.25s ease,
+    top 0.4s ease;
+}
+
+/* the seal rides the slip's corner while a note is out */
+.page[data-note="true"] .seal {
+  top: calc(-14px - var(--slip-y, 0px));
+}
+
+.seal:hover {
+  transform: scale(1.06) rotate(-4deg);
+}
+
+/* ---------- notebook ---------- */
+.endpaper {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 100%;
+  background: #56694d;
+  box-shadow:
+    inset 0 0 0 5px var(--emerald),
+    inset -30px 0 40px -20px rgba(0, 0, 0, 0.45);
+}
+
+.sheets {
+  position: absolute;
+  inset: 0;
+  perspective: 1800px;
+  perspective-origin: 0 50%;
+}
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+  /* No visibility transition here: visibility is inherited, so a delayed one would
+     keep the sheets hidden after the reader itself has become visible. */
+  transition: transform 0.8s cubic-bezier(0.45, 0.05, 0.3, 1);
+}
+
+.sheet[data-turned="true"] {
+  transform: rotateY(-180deg);
+}
+
+.sheet .paper {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.ruled {
+  padding: 40px clamp(20px, 8%, 34px) 72px;
+  overflow-y: auto;
+}
+
+.ruled .heading,
+.ruled p {
+  line-height: var(--line);
+}
+
+.ruled .heading {
+  margin: 0;
+}
+
+.ruled::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(80, 55, 25, 0.28), transparent 26px),
+    repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), rgba(29, 42, 69, 0.1) calc(var(--line) - 1px) var(--line));
+}
+
+.page[data-compact="true"] .ruled {
+  padding-top: 24px;
+  padding-bottom: 64px;
+}
+
+.page[data-compact="true"] .ruled .heading {
+  font-size: 1.3em;
+}
+
+/* ---------- contents: entries sit on the ruling, two lines each ---------- */
+.contentsSub {
+  margin: 0 0 var(--line);
+  font-size: 0.82em;
+  font-style: italic;
+  color: #6b6153;
+}
+
+.entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.entries li {
+  margin-bottom: var(--line);
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 1.8em 1fr;
+  grid-template-rows: var(--line) var(--line);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.entrySymbol {
+  grid-row: 1 / 3;
+  align-self: center;
+  color: var(--emerald);
+  font-size: 1.15em;
+  font-variant-emoji: text;
+}
+
+.entryTitle {
+  font-style: italic;
+  font-size: 1.1em;
+  line-height: var(--line);
+  color: var(--navy);
+  background: linear-gradient(var(--emerald), var(--emerald)) 0 calc(100% - 4px) / 0 1px no-repeat;
+  justify-self: start;
+  transition:
+    color 0.25s ease,
+    background-size 0.35s ease;
+}
+
+.entrySub {
+  font-size: 0.78em;
+  line-height: var(--line);
+  color: #7a6f60;
+}
+
+.entry:hover .entryTitle,
+.entry:focus-visible .entryTitle {
+  color: var(--emerald);
+  background-size: 100% 1px;
+}
+
+.entry:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* ---------- a note: a loose slip laid over the right-hand page ---------- */
+.slip {
+  inset: calc(var(--slip-y, 0px) * -1) 0 calc(var(--slip-y, 0px) * -1) calc(var(--slip-left, 0px) * -1);
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(16px) rotate(0.4deg);
+  box-shadow:
+    inset 0 0 60px rgba(120, 84, 40, 0.16),
+    0 18px 40px -16px rgba(0, 0, 0, 0.6);
+  transition:
+    opacity 0.3s ease,
+    transform 0.35s ease,
+    visibility 0s linear 0.35s;
+}
+
+.slip[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 0.45s ease 0.05s,
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s;
+}
+
+.slipBack {
+  flex: none;
+  align-self: flex-start;
+  min-height: 44px;
+  margin: 10px 0 0 10px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--emerald);
+  font: italic 1em/1 var(--font-serif);
+  cursor: pointer;
+  transition: background 0.25s ease;
+}
+
+.slipBack:hover {
+  background: rgba(31, 91, 72, 0.12);
+}
+
+.slipBack:focus-visible,
+.slipBody:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 2px;
+}
+
+.slipBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 4px clamp(22px, 9%, 40px) 28px;
+  text-align: left;
+}
+
+.slipSymbol {
+  display: block;
+  color: var(--emerald);
+  font-size: 1.5em;
+  font-variant-emoji: text;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.slipTitle {
+  margin: 0;
+  font-weight: 500;
+  font-style: italic;
+  font-size: 1.55em;
+  line-height: 1.2;
+  color: var(--navy);
+}
+
+.slipSub {
+  margin: 6px 0 0;
+  font-size: 0.85em;
+  font-style: italic;
+  color: #6b6153;
+}
+
+.slipRule {
+  width: 3.5em;
+  height: 0;
+  margin: 14px 0 18px;
+  border: 0;
+  border-top: 2px solid var(--sage);
+  opacity: 0.8;
+}
+
+.slipBody p {
+  margin: 0 0 1em;
+}
+
+.pager[data-hidden="true"] {
+  visibility: hidden;
+}
+
+.verso {
+  transform: rotateY(180deg);
+}
+
+.pager {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-style: italic;
+  font-size: 1.05rem;
+  color: #4a4238;
+}
+
+.pager button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--emerald);
+  font: 500 2.3rem/1 var(--font-serif);
+  cursor: pointer;
+  transition: background 0.25s ease;
+}
+
+.pager button:hover {
+  background: rgba(31, 91, 72, 0.14);
+}
+
+.pager button[aria-disabled="true"] {
+  opacity: 0.3;
+  cursor: default;
+  background: transparent;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (orientation: portrait) {
+  /* only the right-hand page fits; turned sheets leave past the left edge */
+  .seal {
+    right: -10px;
+  }
+}
+
+/*
+ * Task 4.2 — phone portrait desk readers (letter + notebook). Tablet/desktop portrait rules
+ * above are unchanged; only width ≤767 portrait gets these overrides.
+ */
+@media (max-width: 767px) and (orientation: portrait) {
+  .page {
+    font-size: clamp(0.98rem, 2.8vw, 1.14rem);
+  }
+
+  .heading {
+    font-size: clamp(1.25em, 5vw, 1.45em);
+    margin-bottom: 0.65em;
+  }
+
+  .letter {
+    padding: clamp(16px, 4.5vw, 28px);
+    padding-bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .ruled {
+    padding: clamp(18px, 4vw, 28px) clamp(14px, 4vw, 22px)
+      calc(58px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .pager {
+    bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    gap: 10px;
+    font-size: 0.98rem;
+  }
+
+  .entry {
+    min-height: 44px;
+    align-content: center;
+  }
+
+  .slipBack {
+    min-width: 44px;
+    padding: 8px 14px;
+  }
+
+  .slipBody {
+    padding-bottom: max(22px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .seal {
+    right: -8px;
+    width: 48px;
+    height: 48px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 640px) {
+  .page[data-compact="true"] {
+    --line: 24px;
+  }
+
+  .page[data-compact="true"] .ruled {
+    padding-top: 16px;
+    padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .letter {
+    padding: 14px 16px max(16px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .contentsSub {
+    font-size: 0.78em;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 600px) {
+  .page {
+    font-size: clamp(0.93rem, 2.6vw, 1.02rem);
+  }
+
+  .heading {
+    font-size: 1.2em;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 700px) {
+  .page {
+    font-size: clamp(1rem, 2.5vw, 1.16rem);
+  }
+
+  .ruled {
+    padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .seal {
+    top: -8px;
+  }
+
+  .ruled {
+    padding-top: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader,
+  .reader[data-visible="true"],
+  .sheet,
+  .slip,
+  .slip[data-open="true"],
+  .entryTitle,
+  .seal {
+    transition: none !important;
+  }
+}

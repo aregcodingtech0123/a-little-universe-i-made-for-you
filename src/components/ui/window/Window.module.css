@@ -1,0 +1,371 @@
+.wrap[data-revealed="false"] .controls {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(6px);
+  max-height: 0;
+  overflow: hidden;
+}
+
+.wrap[data-revealed="true"] .controls {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+  max-height: 70vh;
+  overflow-y: auto;
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
+}
+
+.sectionGap {
+  margin-top: 20px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(29, 42, 69, 0.12);
+}
+
+.copy {
+  margin: 0 0 16px;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: #3b3a3a;
+}
+
+.fieldset {
+  border: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.legend {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--emerald);
+  margin: 0 0 8px;
+}
+
+.atmGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.atmBtn {
+  min-height: 44px;
+  padding: 8px 10px;
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  color: var(--navy);
+  background: rgba(255, 250, 238, 0.45);
+  border: 1px solid rgba(29, 42, 69, 0.22);
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.atmBtn[aria-checked="true"] {
+  border-color: var(--emerald);
+  background: rgba(154, 174, 140, 0.45);
+}
+
+.atmBtn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.atmBtn:focus-visible,
+.msgBtn:focus-visible,
+.soundBtn:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 3px;
+}
+
+.messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.msgBtn {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: left;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  color: var(--navy);
+  background: rgba(255, 250, 238, 0.4);
+  border: 1px solid rgba(29, 42, 69, 0.2);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.msgBtn[aria-pressed="true"] {
+  border-color: var(--emerald);
+  background: rgba(154, 174, 140, 0.35);
+}
+
+.msgBtn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.soundRow {
+  margin-bottom: 8px;
+}
+
+.soundBtn {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  border-radius: 12px;
+  border: 1px solid rgba(29, 42, 69, 0.22);
+  background: rgba(255, 250, 238, 0.45);
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.soundBtn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.notePaper {
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.noteBody {
+  padding: 8px 4px;
+}
+
+.noteTitle {
+  margin: 0 0 6px;
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 500;
+  color: var(--navy);
+}
+
+.noteSub {
+  margin: 0 0 12px;
+  font-style: italic;
+  color: rgba(29, 42, 69, 0.75);
+}
+
+.rule {
+  border: none;
+  border-top: 1px solid rgba(29, 42, 69, 0.2);
+  margin: 0 0 14px;
+}
+
+.symbol {
+  font-size: 1.4rem;
+  margin-bottom: 8px;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .atmGrid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .atmBtn {
+    font-size: 0.78rem;
+    padding: 6px 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrap[data-revealed="true"] .controls {
+    transition: none;
+  }
+}
+
+/* Portrait: one scroll surface — the outer panel sheet, not this block. */
+@media (orientation: portrait) {
+  .wrap[data-revealed="true"] .controls {
+    max-height: 2000px;
+    overflow-y: visible;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 600px) {
+  .copy {
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+  }
+
+  .msgBtn {
+    font-size: 0.95rem;
+    min-height: 44px;
+  }
+}
+
+/*
+ * Task 4.4 — phone portrait window controls and note paper (width ≤767 only).
+ */
+@media (max-width: 767px) and (orientation: portrait) {
+  .copy {
+    font-size: clamp(0.86rem, 2.6vw, 0.95rem);
+    line-height: 1.45;
+    margin-bottom: 12px;
+  }
+
+  .legend {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    margin-bottom: 6px;
+  }
+
+  .fieldset {
+    margin-bottom: 12px;
+  }
+
+  .sectionGap {
+    margin-top: 14px;
+    padding-top: 2px;
+  }
+
+  .atmGrid {
+    gap: 6px;
+  }
+
+  .atmBtn {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 0;
+    padding: 9px 6px;
+    font-size: clamp(0.78rem, 2.4vw, 0.9rem);
+    line-height: 1.18;
+    text-wrap: balance;
+  }
+
+  .atmBtn[aria-checked="true"] {
+    border-width: 2px;
+    background: rgba(154, 174, 140, 0.55);
+    box-shadow: 0 0 0 1px rgba(31, 91, 72, 0.25);
+  }
+
+  .messages {
+    gap: 6px;
+  }
+
+  .msgBtn {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 10px;
+    font-size: clamp(0.92rem, 2.7vw, 1.02rem);
+    line-height: 1.25;
+  }
+
+  .msgBtn[aria-pressed="true"] {
+    border-width: 2px;
+  }
+
+  .soundBtn {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 44px;
+    width: 100%;
+  }
+
+  .notePaper {
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .noteBody {
+    padding: 4px 2px 6px;
+    font-size: clamp(0.94rem, 2.7vw, 1.02rem);
+    line-height: 1.55;
+  }
+
+  .noteTitle {
+    font-size: clamp(1.22rem, 4.6vw, 1.4rem);
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+
+  .noteSub {
+    font-size: clamp(0.88rem, 2.5vw, 0.95rem);
+    margin-bottom: 10px;
+  }
+
+  .noteBody p {
+    margin: 0 0 0.75em;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 640px) {
+  .copy {
+    margin-bottom: 10px;
+    font-size: 0.88rem;
+  }
+
+  .sectionGap {
+    margin-top: 12px;
+  }
+
+  .atmBtn {
+    font-size: clamp(0.76rem, 2.3vw, 0.86rem);
+  }
+
+  .msgBtn {
+    font-size: 0.94rem;
+    padding: 7px 10px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 600px) {
+  .copy {
+    font-size: 0.84rem;
+    margin-bottom: 8px;
+  }
+
+  .atmGrid {
+    gap: 5px;
+  }
+
+  .atmBtn {
+    font-size: 0.76rem;
+    padding: 6px 4px;
+  }
+
+  .messages {
+    gap: 5px;
+  }
+
+  .msgBtn {
+    font-size: 0.92rem;
+  }
+
+  .noteTitle {
+    font-size: 1.18rem;
+  }
+
+  .noteBody {
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 700px) {
+  .copy {
+    margin-bottom: 14px;
+  }
+
+  .atmGrid {
+    gap: 8px;
+  }
+
+  .messages {
+    gap: 8px;
+  }
+}

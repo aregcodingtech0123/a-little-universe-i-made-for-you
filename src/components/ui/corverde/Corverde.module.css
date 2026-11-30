@@ -1,0 +1,235 @@
+/* ---------- layer over the canvas ---------- */
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* The invisible control over the 3D figure; the animator sets its size and position. */
+.hit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hit[data-reachable="false"] {
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.hit:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(154, 174, 140, 0.18);
+}
+
+/* ---------- speech bubble ---------- */
+.bubble {
+  --tail: 50%;
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: min(240px, calc(100vw - 32px));
+  width: max-content;
+  padding: 9px 14px 10px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(245, 237, 221, 0.96), rgba(232, 216, 186, 0.94));
+  color: var(--ink);
+  font-family: var(--font-serif), Georgia, serif;
+  font-style: italic;
+  font-size: 1.02rem;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow:
+    0 12px 30px -12px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.35) inset,
+    0 0 18px -4px rgba(150, 230, 140, 0.35);
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+  will-change: transform;
+  animation: bubbleIn 0.4s ease-out both;
+}
+
+/* the little tail, pointing at Corverde */
+.bubble::after {
+  content: "";
+  position: absolute;
+  left: var(--tail);
+  bottom: -5px;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  background: rgb(236, 222, 194);
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+
+.bubble[data-shown="false"] {
+  visibility: hidden;
+}
+
+.bubble[data-below="true"]::after {
+  bottom: auto;
+  top: -5px;
+  background: rgb(244, 235, 218);
+}
+
+@keyframes bubbleIn {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+/* ---------- settings beside the title ---------- */
+.settings {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 2px;
+  font-style: normal;
+}
+
+.toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(239, 227, 203, 0.16);
+  background: rgba(16, 24, 41, 0.45);
+  color: #7fd09a;
+  cursor: pointer;
+  opacity: 0.8;
+  transition:
+    opacity 0.25s ease,
+    background 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.toggle svg {
+  fill: currentColor;
+  filter: drop-shadow(0 0 4px rgba(150, 230, 140, 0.55));
+}
+
+.toggle[data-off="true"] {
+  color: rgba(239, 227, 203, 0.55);
+}
+
+.toggle[data-off="true"] svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  filter: none;
+}
+
+.toggle:hover,
+.toggle[aria-expanded="true"] {
+  opacity: 1;
+  background: rgba(31, 91, 72, 0.6);
+  border-color: rgba(154, 174, 140, 0.5);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 3px;
+  opacity: 1;
+}
+
+.menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  left: -8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 190px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(16, 24, 41, 0.9);
+  border: 1px solid rgba(239, 227, 203, 0.16);
+  box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.85rem;
+  pointer-events: auto;
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  color: var(--cream);
+  cursor: pointer;
+}
+
+.option:hover {
+  background: rgba(239, 227, 203, 0.07);
+}
+
+.option[data-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.option input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #2f9b6e;
+  cursor: inherit;
+}
+
+.option input:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble {
+    animation-duration: 0.01s;
+  }
+  .toggle {
+    transition: none;
+  }
+}

@@ -1,0 +1,1201 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`resolvePose: existing views > bookshelf at 320x568 1`] = `
+{
+  "fov": 55,
+  "position": [
+    -1.47382,
+    1.223942,
+    -0.61747,
+  ],
+  "shift": [
+    0,
+    0.127641,
+  ],
+  "target": [
+    -2.84,
+    1.06,
+    -1,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > bookshelf at 360x640 1`] = `
+{
+  "fov": 55,
+  "position": [
+    -1.556591,
+    1.214009,
+    -0.640645,
+  ],
+  "shift": [
+    0,
+    0.121875,
+  ],
+  "target": [
+    -2.84,
+    1.06,
+    -1,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > bookshelf at 375x667 1`] = `
+{
+  "fov": 55,
+  "position": [
+    -1.583239,
+    1.210811,
+    -0.648107,
+  ],
+  "shift": [
+    0,
+    0.125037,
+  ],
+  "target": [
+    -2.84,
+    1.06,
+    -1,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > bookshelf at 390x844 1`] = `
+{
+  "fov": 55,
+  "position": [
+    -1.845807,
+    1.179303,
+    -0.721626,
+  ],
+  "shift": [
+    0,
+    0.100711,
+  ],
+  "target": [
+    -2.84,
+    1.06,
+    -1,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > bookshelf at 412x915 1`] = `
+{
+  "fov": 55,
+  "position": [
+    -1.819726,
+    1.182433,
+    -0.714323,
+  ],
+  "shift": [
+    0,
+    0.092896,
+  ],
+  "target": [
+    -2.84,
+    1.06,
+    -1,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > bookshelf at 667x375 1`] = `
+{
+  "fov": 40,
+  "position": [
+    -1.328766,
+    1.241348,
+    -0.576855,
+  ],
+  "shift": [
+    0.207991,
+    0,
+  ],
+  "target": [
+    -2.84,
+    1.06,
+    -1,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > bookshelf at 768x1024 1`] = `
+{
+  "fov": 49.375,
+  "position": [
+    -1.897867,
+    1.173056,
+    -0.736203,
+  ],
+  "shift": [
+    0,
+    0.083008,
+  ],
+  "target": [
+    -2.84,
+    1.06,
+    -1,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > bookshelf at 844x390 1`] = `
+{
+  "fov": 40,
+  "position": [
+    -1.328766,
+    1.241348,
+    -0.576855,
+  ],
+  "shift": [
+    0.204218,
+    0,
+  ],
+  "target": [
+    -2.84,
+    1.06,
+    -1,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > bookshelf at 1280x800 1`] = `
+{
+  "fov": 40,
+  "position": [
+    -1.328766,
+    1.241348,
+    -0.576855,
+  ],
+  "shift": [
+    0.15,
+    0,
+  ],
+  "target": [
+    -2.84,
+    1.06,
+    -1,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > bookshelf at 1920x1080 1`] = `
+{
+  "fov": 40,
+  "position": [
+    -1.328766,
+    1.241348,
+    -0.576855,
+  ],
+  "shift": [
+    0.1,
+    0,
+  ],
+  "target": [
+    -2.84,
+    1.06,
+    -1,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > desk at 320x568 1`] = `
+{
+  "fov": 55,
+  "position": [
+    -0.309802,
+    2.601187,
+    0.751979,
+  ],
+  "shift": [
+    0,
+    0.111972,
+  ],
+  "target": [
+    -0.6,
+    0.86,
+    -2.15,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > desk at 360x640 1`] = `
+{
+  "fov": 55,
+  "position": [
+    -0.329071,
+    2.485575,
+    0.559292,
+  ],
+  "shift": [
+    0,
+    0.121875,
+  ],
+  "target": [
+    -0.6,
+    0.86,
+    -2.15,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > desk at 375x667 1`] = `
+{
+  "fov": 55,
+  "position": [
+    -0.334696,
+    2.451823,
+    0.503038,
+  ],
+  "shift": [
+    0,
+    0.125037,
+  ],
+  "target": [
+    -0.6,
+    0.86,
+    -2.15,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > desk at 390x844 1`] = `
+{
+  "fov": 55,
+  "position": [
+    -0.32474,
+    2.511558,
+    0.602597,
+  ],
+  "shift": [
+    0,
+    0.100711,
+  ],
+  "target": [
+    -0.6,
+    0.86,
+    -2.15,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > desk at 412x915 1`] = `
+{
+  "fov": 55,
+  "position": [
+    -0.317519,
+    2.554884,
+    0.674806,
+  ],
+  "shift": [
+    0,
+    0.092896,
+  ],
+  "target": [
+    -0.6,
+    0.86,
+    -2.15,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > desk at 667x375 1`] = `
+{
+  "fov": 40,
+  "position": [
+    -0.274853,
+    2.576055,
+    -0.343626,
+  ],
+  "shift": [
+    0.207991,
+    0,
+  ],
+  "target": [
+    -0.6,
+    0.86,
+    -2.15,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > desk at 768x1024 1`] = `
+{
+  "fov": 49.375,
+  "position": [
+    -0.401115,
+    2.053313,
+    -0.161146,
+  ],
+  "shift": [
+    0,
+    0.083008,
+  ],
+  "target": [
+    -0.6,
+    0.86,
+    -2.15,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > desk at 844x390 1`] = `
+{
+  "fov": 40,
+  "position": [
+    -0.336172,
+    2.252427,
+    -0.684287,
+  ],
+  "shift": [
+    0.204218,
+    0,
+  ],
+  "target": [
+    -0.6,
+    0.86,
+    -2.15,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > desk at 1280x800 1`] = `
+{
+  "fov": 40,
+  "position": [
+    -0.298434,
+    2.4516,
+    -0.474631,
+  ],
+  "shift": [
+    0.15,
+    0,
+  ],
+  "target": [
+    -0.6,
+    0.86,
+    -2.15,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > desk at 1920x1080 1`] = `
+{
+  "fov": 40,
+  "position": [
+    -0.362516,
+    2.113385,
+    -0.830647,
+  ],
+  "shift": [
+    0.1,
+    0,
+  ],
+  "target": [
+    -0.6,
+    0.86,
+    -2.15,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > drawer at 320x568 1`] = `
+{
+  "fov": 55,
+  "position": [
+    1.109851,
+    1.82271,
+    -0.627673,
+  ],
+  "shift": [
+    0,
+    0.111972,
+  ],
+  "target": [
+    0.72,
+    0.5,
+    -2.02,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > drawer at 360x640 1`] = `
+{
+  "fov": 55,
+  "position": [
+    1.083966,
+    1.734885,
+    -0.720122,
+  ],
+  "shift": [
+    0,
+    0.121875,
+  ],
+  "target": [
+    0.72,
+    0.5,
+    -2.02,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > drawer at 375x667 1`] = `
+{
+  "fov": 55,
+  "position": [
+    1.076409,
+    1.709244,
+    -0.747111,
+  ],
+  "shift": [
+    0,
+    0.125037,
+  ],
+  "target": [
+    0.72,
+    0.5,
+    -2.02,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > drawer at 390x844 1`] = `
+{
+  "fov": 55,
+  "position": [
+    1.050817,
+    1.622415,
+    -0.83851,
+  ],
+  "shift": [
+    0,
+    0.100711,
+  ],
+  "target": [
+    0.72,
+    0.5,
+    -2.02,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > drawer at 412x915 1`] = `
+{
+  "fov": 55,
+  "position": [
+    1.059495,
+    1.65186,
+    -0.807516,
+  ],
+  "shift": [
+    0,
+    0.092896,
+  ],
+  "target": [
+    0.72,
+    0.5,
+    -2.02,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > drawer at 667x375 1`] = `
+{
+  "fov": 40,
+  "position": [
+    0.969939,
+    1.348007,
+    -1.127361,
+  ],
+  "shift": [
+    0.207991,
+    0,
+  ],
+  "target": [
+    0.72,
+    0.5,
+    -2.02,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > drawer at 768x1024 1`] = `
+{
+  "fov": 49.375,
+  "position": [
+    0.987182,
+    1.406512,
+    -1.065777,
+  ],
+  "shift": [
+    0,
+    0.083008,
+  ],
+  "target": [
+    0.72,
+    0.5,
+    -2.02,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > drawer at 844x390 1`] = `
+{
+  "fov": 40,
+  "position": [
+    0.924971,
+    1.195437,
+    -1.287961,
+  ],
+  "shift": [
+    0.204218,
+    0,
+  ],
+  "target": [
+    0.72,
+    0.5,
+    -2.02,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > drawer at 1280x800 1`] = `
+{
+  "fov": 40,
+  "position": [
+    0.951812,
+    1.286506,
+    -1.192099,
+  ],
+  "shift": [
+    0.15,
+    0,
+  ],
+  "target": [
+    0.72,
+    0.5,
+    -2.02,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > drawer at 1920x1080 1`] = `
+{
+  "fov": 40,
+  "position": [
+    0.924971,
+    1.195437,
+    -1.287961,
+  ],
+  "shift": [
+    0.1,
+    0,
+  ],
+  "target": [
+    0.72,
+    0.5,
+    -2.02,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > home view at 320x568 1`] = `
+{
+  "fov": 82,
+  "position": [
+    -0.230169,
+    1.669493,
+    3.291549,
+  ],
+  "shift": [
+    0,
+    0.070423,
+  ],
+  "target": [
+    -0.32,
+    1.4,
+    -1.2,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > home view at 360x640 1`] = `
+{
+  "fov": 82,
+  "position": [
+    -0.227296,
+    1.678113,
+    3.435217,
+  ],
+  "shift": [
+    0,
+    0.084375,
+  ],
+  "target": [
+    -0.32,
+    1.4,
+    -1.2,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > home view at 375x667 1`] = `
+{
+  "fov": 82,
+  "position": [
+    -0.229118,
+    1.672646,
+    3.344104,
+  ],
+  "shift": [
+    0,
+    0.08096,
+  ],
+  "target": [
+    -0.32,
+    1.4,
+    -1.2,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > home view at 390x844 1`] = `
+{
+  "fov": 82,
+  "position": [
+    -0.236681,
+    1.649958,
+    2.965975,
+  ],
+  "shift": [
+    0,
+    0.061611,
+  ],
+  "target": [
+    -0.32,
+    1.4,
+    -1.2,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > home view at 412x915 1`] = `
+{
+  "fov": 82,
+  "position": [
+    -0.238846,
+    1.643461,
+    2.85768,
+  ],
+  "shift": [
+    0,
+    0.056831,
+  ],
+  "target": [
+    -0.32,
+    1.4,
+    -1.2,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > home view at 667x375 1`] = `
+{
+  "fov": 40,
+  "position": [
+    0.996828,
+    2.047549,
+    4.235584,
+  ],
+  "shift": [
+    0,
+    0,
+  ],
+  "target": [
+    -0.1,
+    1.2,
+    -0.75,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > home view at 768x1024 1`] = `
+{
+  "fov": 66.25,
+  "position": [
+    -0.197642,
+    1.767075,
+    4.917916,
+  ],
+  "shift": [
+    0,
+    0.050781,
+  ],
+  "target": [
+    -0.32,
+    1.4,
+    -1.2,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > home view at 844x390 1`] = `
+{
+  "fov": 40,
+  "position": [
+    0.948241,
+    2.010004,
+    4.01473,
+  ],
+  "shift": [
+    0,
+    0,
+  ],
+  "target": [
+    -0.1,
+    1.2,
+    -0.75,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > home view at 1280x800 1`] = `
+{
+  "fov": 40,
+  "position": [
+    1.119308,
+    2.142192,
+    4.792308,
+  ],
+  "shift": [
+    0,
+    0,
+  ],
+  "target": [
+    -0.1,
+    1.2,
+    -0.75,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > home view at 1920x1080 1`] = `
+{
+  "fov": 40,
+  "position": [
+    0.997377,
+    2.047973,
+    4.238077,
+  ],
+  "shift": [
+    0,
+    0,
+  ],
+  "target": [
+    -0.1,
+    1.2,
+    -0.75,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > photos at 320x568 1`] = `
+{
+  "fov": 55,
+  "position": [
+    1.456211,
+    1.67207,
+    0.965493,
+  ],
+  "shift": [
+    0,
+    0.111972,
+  ],
+  "target": [
+    2.08,
+    1.88,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > photos at 360x640 1`] = `
+{
+  "fov": 55,
+  "position": [
+    1.49763,
+    1.685877,
+    0.73539,
+  ],
+  "shift": [
+    0,
+    0.121875,
+  ],
+  "target": [
+    2.08,
+    1.88,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > photos at 375x667 1`] = `
+{
+  "fov": 55,
+  "position": [
+    1.509722,
+    1.689907,
+    0.668212,
+  ],
+  "shift": [
+    0,
+    0.125037,
+  ],
+  "target": [
+    2.08,
+    1.88,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > photos at 390x844 1`] = `
+{
+  "fov": 55,
+  "position": [
+    1.399958,
+    1.653319,
+    1.278009,
+  ],
+  "shift": [
+    0,
+    0.100711,
+  ],
+  "target": [
+    2.08,
+    1.88,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > photos at 412x915 1`] = `
+{
+  "fov": 55,
+  "position": [
+    1.382119,
+    1.647373,
+    1.377118,
+  ],
+  "shift": [
+    0,
+    0.092896,
+  ],
+  "target": [
+    2.08,
+    1.88,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > photos at 667x375 1`] = `
+{
+  "fov": 40,
+  "position": [
+    1.577178,
+    1.712393,
+    0.293457,
+  ],
+  "shift": [
+    0.207991,
+    0,
+  ],
+  "target": [
+    2.08,
+    1.88,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > photos at 768x1024 1`] = `
+{
+  "fov": 49.375,
+  "position": [
+    1.605525,
+    1.721842,
+    0.135973,
+  ],
+  "shift": [
+    0,
+    0.083008,
+  ],
+  "target": [
+    2.08,
+    1.88,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > photos at 844x390 1`] = `
+{
+  "fov": 40,
+  "position": [
+    1.672004,
+    1.744001,
+    -0.233357,
+  ],
+  "shift": [
+    0.204218,
+    0,
+  ],
+  "target": [
+    2.08,
+    1.88,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > photos at 1280x800 1`] = `
+{
+  "fov": 40,
+  "position": [
+    1.613644,
+    1.724548,
+    0.090864,
+  ],
+  "shift": [
+    0.15,
+    0,
+  ],
+  "target": [
+    2.08,
+    1.88,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > photos at 1920x1080 1`] = `
+{
+  "fov": 40,
+  "position": [
+    1.712745,
+    1.757582,
+    -0.459694,
+  ],
+  "shift": [
+    0.1,
+    0,
+  ],
+  "target": [
+    2.08,
+    1.88,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > window at 320x568 1`] = `
+{
+  "fov": 55,
+  "position": [
+    -0.235658,
+    1.537829,
+    2.054272,
+  ],
+  "shift": [
+    0,
+    0.111972,
+  ],
+  "target": [
+    -0.6,
+    1.72,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > window at 360x640 1`] = `
+{
+  "fov": 55,
+  "position": [
+    -0.25985,
+    1.549925,
+    1.751876,
+  ],
+  "shift": [
+    0,
+    0.121875,
+  ],
+  "target": [
+    -0.6,
+    1.72,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > window at 375x667 1`] = `
+{
+  "fov": 55,
+  "position": [
+    -0.266913,
+    1.553456,
+    1.663592,
+  ],
+  "shift": [
+    0,
+    0.125037,
+  ],
+  "target": [
+    -0.6,
+    1.72,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > window at 390x844 1`] = `
+{
+  "fov": 55,
+  "position": [
+    -0.310153,
+    1.575076,
+    1.123089,
+  ],
+  "shift": [
+    0,
+    0.100711,
+  ],
+  "target": [
+    -0.6,
+    1.72,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > window at 412x915 1`] = `
+{
+  "fov": 55,
+  "position": [
+    -0.302549,
+    1.571275,
+    1.218134,
+  ],
+  "shift": [
+    0,
+    0.092896,
+  ],
+  "target": [
+    -0.6,
+    1.72,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > window at 667x375 1`] = `
+{
+  "fov": 40,
+  "position": [
+    -0.405054,
+    1.622527,
+    -0.063172,
+  ],
+  "shift": [
+    0.207991,
+    0,
+  ],
+  "target": [
+    -0.6,
+    1.72,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > window at 768x1024 1`] = `
+{
+  "fov": 49.375,
+  "position": [
+    -0.350301,
+    1.59515,
+    0.621244,
+  ],
+  "shift": [
+    0,
+    0.083008,
+  ],
+  "target": [
+    -0.6,
+    1.72,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > window at 844x390 1`] = `
+{
+  "fov": 40,
+  "position": [
+    -0.408441,
+    1.624221,
+    -0.105516,
+  ],
+  "shift": [
+    0.204218,
+    0,
+  ],
+  "target": [
+    -0.6,
+    1.72,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > window at 1280x800 1`] = `
+{
+  "fov": 40,
+  "position": [
+    -0.408441,
+    1.624221,
+    -0.105516,
+  ],
+  "shift": [
+    0.15,
+    0,
+  ],
+  "target": [
+    -0.6,
+    1.72,
+    -2.5,
+  ],
+}
+`;
+
+exports[`resolvePose: existing views > window at 1920x1080 1`] = `
+{
+  "fov": 40,
+  "position": [
+    -0.408441,
+    1.624221,
+    -0.105516,
+  ],
+  "shift": [
+    0.1,
+    0,
+  ],
+  "target": [
+    -0.6,
+    1.72,
+    -2.5,
+  ],
+}
+`;
