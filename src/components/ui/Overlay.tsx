@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DESK_ITEM_ORDER, DESK_ITEMS, isReadable, type DeskItemId } from "@/lib/deskItems";
-import { HOTSPOT_ORDER, HOTSPOTS, type HotspotId } from "@/lib/hotspots";
+import { CHIP_ORDER, HOTSPOTS, type HotspotId } from "@/lib/hotspots";
 import { LIBRARY, type BookId, type InsertId } from "@/lib/library";
 import { findPhoto, type PhotoId } from "@/lib/photoWall";
 import type { NoteId } from "@/lib/notes";
@@ -14,6 +14,10 @@ import { BookReader } from "./library/BookReader";
 import { PhotoControls, PhotoPill } from "./photos/PhotoControls";
 import { PhotoFace } from "./photos/PhotoFace";
 import { WindowControls } from "./window/WindowControls";
+import { ComputerWindow } from "./computer/ComputerWindow";
+import { findComputerApp, type ComputerApp } from "@/lib/computer/screens";
+import type { CelestialDomeMessageId } from "@/lib/celestialDomeMessage";
+import { CelestialDomeNote } from "./library/CelestialDomeNote";
 import { WindowNote } from "./window/WindowNote";
 import { useWindowAmbience } from "./window/useWindowAmbience";
 import { useWindowAudioAvailable } from "./window/useWindowAudioAvailable";
@@ -34,11 +38,15 @@ interface OverlayProps {
   drawer: NavState["drawer"];
   photos: NavState["photos"];
   window: NavState["window"];
+  computer: NavState["computer"];
+  onComputerOpenApp: (app: ComputerApp) => void;
+  onComputerOpenVideo: (id: string) => void;
   soundOn: boolean;
   onSoundToggle: () => void;
   onWindowAtmosphere: (id: WindowAtmosphereId) => void;
   onOpenWindowMessage: (id: WindowMessageId) => void;
   onWindowMessageSettled: (id: WindowMessageId) => void;
+  onDomeMessageSettled: (id: CelestialDomeMessageId) => void;
   hoveredItem: DeskItemId | null;
   hoveredBook: BookId | null;
   onDrawerUp: () => void;
@@ -73,11 +81,15 @@ export function Overlay({
   drawer,
   photos,
   window,
+  computer,
+  onComputerOpenApp,
+  onComputerOpenVideo,
   soundOn,
   onSoundToggle,
   onWindowAtmosphere,
   onOpenWindowMessage,
   onWindowMessageSettled,
+  onDomeMessageSettled,
   hoveredItem,
   hoveredBook,
   onDrawerUp,
@@ -116,7 +128,12 @@ export function Overlay({
   const drawerOut = selected === "drawer" && (drawer.stage >= 2 || drawer.settled >= 2);
   // And a photograph: the panel steps aside while one is off the wall, or flying back to it.
   const photoOut = selected === "photos" && (photos.stage > 0 || photos.settled > 0);
-  const panelVisible = panelOpen && !readable && !bookInHand && !drawerOut && !photoOut;
+  const domeOut = desk.domeFocus !== "off" || desk.domeMessage !== null;
+  // The computer's window is the whole interface: no side panel or sheet beside it.
+  const computerOut = selected === "computer";
+  // It stays mounted while the camera flies back, so the window can fade out where it was.
+  const computerMounted = computerOut || (last === "computer" && moving);
+  const panelVisible = panelOpen && !readable && !bookInHand && !drawerOut && !photoOut && !domeOut && !computerOut;
   const itemRefs = useRef<Partial<Record<DeskItemId, HTMLButtonElement | null>>>({});
   const lastReadable = useRef<DeskItemId | null>(null);
   const bookRefs = useRef<Record<BookId, HTMLButtonElement | null>>({});
@@ -149,6 +166,7 @@ export function Overlay({
   // seal" button takes it at level 2; coming back down, it returns to the panel's action
   // (the same button for levels 0 and 1). The note's own seal takes it at level 3.
   const actionRef = useRef<HTMLButtonElement>(null);
+  const musicboxRef = useRef<HTMLButtonElement>(null);
   const pillRef = useRef<HTMLButtonElement>(null);
   const settledBefore = useRef(drawer.settled);
   useEffect(() => {
@@ -207,6 +225,14 @@ export function Overlay({
   }, [window.message, window.messageClosing, selected, panelOpen]);
 
   useEffect(() => {
+    if (!desk.domeMessageClosing) return;
+    const id = desk.domeMessageClosing;
+    const ms = reducedMotion ? 0 : 350;
+    const t = globalThis.setTimeout(() => onDomeMessageSettled(id), ms);
+    return () => globalThis.clearTimeout(t);
+  }, [desk.domeMessageClosing, reducedMotion, onDomeMessageSettled]);
+
+  useEffect(() => {
     if (photos.id) lastPhoto.current = photos.id;
     const before = settledPhotoBefore.current;
     settledPhotoBefore.current = photos.settled;
@@ -215,7 +241,7 @@ export function Overlay({
     else if (lastPhoto.current) photoRefs.current[lastPhoto.current]?.focus({ preventScroll: true });
   }, [photos.id, photos.settled, photos.stage, selected]);
 
-  const atHome = selected === null;
+  const atHome = selected === null && desk.domeFocus === "off";
   useEffect(() => {
     if (atHome && interactive && last) {
       const active = document.activeElement;
@@ -256,7 +282,7 @@ export function Overlay({
           {hint}
         </p>
         <ul className={styles.chips}>
-          {HOTSPOT_ORDER.map((id) => (
+          {CHIP_ORDER.map((id) => (
             <li key={id}>
               <button
                 ref={(el) => {
@@ -292,7 +318,11 @@ export function Overlay({
         onClick={onBack}
       >
         <span aria-hidden>←</span>{" "}
-        {desk.note
+        {selected === "computer" && computer.on && computer.video
+          ? "Back to the messages"
+          : selected === "computer" && computer.on && computer.screen !== "desktop"
+            ? findComputerApp(computer.screen).backLabel
+            : desk.note
           ? "Back to the notes"
           : inHand
             ? "Back to the desk"
@@ -312,6 +342,8 @@ export function Overlay({
                           ? "Back to the wall"
                           : selected === "window" && window.message
                             ? "Close the note"
+                            : desk.domeMessage || desk.domeFocus !== "off"
+                              ? "Close the message"
                             : "Back to the room"}
       </button>
 
@@ -359,7 +391,6 @@ export function Overlay({
                 ))}
               </ul>
             ) : shown === "bookshelf" ? (
-              // the same five books as on the shelf, for keyboards, screen readers and thumbs
               <ul className={styles.books} aria-label="Books on the shelf">
                 {LIBRARY.map((book) => (
                   <li key={book.id}>
@@ -388,8 +419,12 @@ export function Overlay({
                 ready={!moving && drawer.stage === drawer.settled}
                 touch={touch}
                 description={detail.description}
+                musicboxOpen={desk.item === "musicbox"}
+                musicboxNote={DESK_ITEMS.musicbox.note}
+                onMusicboxToggle={() => onOpenItem("musicbox")}
                 onUp={onDrawerUp}
                 actionRef={actionRef}
+                musicboxRef={musicboxRef}
               />
             ) : shown === "photos" ? (
               <PhotoControls
@@ -422,6 +457,10 @@ export function Overlay({
           </>
         )}
       </section>
+
+      {computerMounted && (
+        <ComputerWindow computer={computer} onOpenApp={onComputerOpenApp} onOpenVideo={onComputerOpenVideo} />
+      )}
 
       {readable && (
         <Reader
@@ -484,6 +523,14 @@ export function Overlay({
         <WindowNote
           id={window.message}
           visible={!window.messageClosing}
+          onClose={onBack}
+        />
+      )}
+
+      {desk.domeMessage && (
+        <CelestialDomeNote
+          id={desk.domeMessage}
+          visible={!desk.domeMessageClosing}
           onClose={onBack}
         />
       )}

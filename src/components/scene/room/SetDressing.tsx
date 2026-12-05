@@ -1,20 +1,23 @@
 "use client";
 
 import { RoundedBox } from "@react-three/drei";
+import { useRef } from "react";
+import { Color, type MeshBasicMaterial, type MeshStandardMaterial, type PointLight } from "three";
 import { palette } from "@/lib/palette";
+import { tintBulb, useLightLevel } from "../useLightLevel";
 import { ROOM } from "./dimensions";
 
 /** Non-interactive furniture that gives the room its lived-in composition. */
-export function SetDressing() {
+export function SetDressing({ animate }: { animate: boolean }) {
   return (
     <group>
       <Bed />
       <Rug />
       <Armchair />
-      <FloorLamp />
+      <FloorLamp animate={animate} />
       <Plant position={[-2.6, 0, -2.12]} />
       <Door />
-      <Pendant />
+      <Pendant animate={animate} />
     </group>
   );
 }
@@ -114,7 +117,16 @@ function Armchair() {
   );
 }
 
-function FloorLamp() {
+const FLOOR_LAMP_INTENSITY = 2.4;
+const FLOOR_SHADE_GLOW = 0.55;
+
+function FloorLamp({ animate }: { animate: boolean }) {
+  const light = useRef<PointLight>(null);
+  const shade = useRef<MeshStandardMaterial>(null);
+  useLightLevel("floor", animate, (level) => {
+    if (light.current) light.current.intensity = FLOOR_LAMP_INTENSITY * level;
+    if (shade.current) shade.current.emissiveIntensity = FLOOR_SHADE_GLOW * level;
+  });
   return (
     <group position={[-2.58, 0, 0.22]}>
       <mesh position={[0, 0.015, 0]} castShadow>
@@ -128,14 +140,15 @@ function FloorLamp() {
       <mesh position={[0, 1.55, 0]} userData={{ noGlow: true }}>
         <cylinderGeometry args={[0.15, 0.22, 0.3, 24, 1, true]} />
         <meshStandardMaterial
+          ref={shade}
           color={palette.cream}
           emissive={palette.lampGlow}
-          emissiveIntensity={0.55}
+          emissiveIntensity={FLOOR_SHADE_GLOW}
           roughness={1}
           side={2}
         />
       </mesh>
-      <pointLight position={[0, 1.5, 0]} color={palette.lampGlow} intensity={2.4} distance={5} decay={2} />
+      <pointLight ref={light} position={[0, 1.5, 0]} color={palette.lampGlow} intensity={FLOOR_LAMP_INTENSITY} distance={5} decay={2} />
     </group>
   );
 }
@@ -188,7 +201,13 @@ function Door() {
   );
 }
 
-function Pendant() {
+const PENDANT_BULB = new Color("#ffe3b8");
+
+function Pendant({ animate }: { animate: boolean }) {
+  const bulb = useRef<MeshBasicMaterial>(null);
+  useLightLevel("ceiling", animate, (level) => {
+    if (bulb.current) tintBulb(bulb.current, PENDANT_BULB, level);
+  });
   return (
     <group position={[0.3, ROOM.height, -0.55]}>
       <mesh position={[0, -0.18, 0]}>
@@ -201,7 +220,7 @@ function Pendant() {
       </mesh>
       <mesh position={[0, -0.46, 0]} userData={{ noGlow: true }}>
         <sphereGeometry args={[0.05, 16, 16]} />
-        <meshBasicMaterial color="#ffe3b8" toneMapped={false} />
+        <meshBasicMaterial ref={bulb} color="#ffe3b8" toneMapped={false} />
       </mesh>
     </group>
   );

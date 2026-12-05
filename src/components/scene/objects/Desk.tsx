@@ -1,11 +1,15 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
+import { Color, type Group, type MeshBasicMaterial, type MeshStandardMaterial, type PointLight } from "three";
 import { palette } from "@/lib/palette";
+import { stripRaycast } from "@/lib/raycast";
 import { LetterItem } from "../desk/LetterItem";
 import { NotebookItem } from "../desk/NotebookItem";
 import { CraneItem, PenItem } from "../desk/SmallItems";
 import type { DeskItemProps } from "../desk/motion";
 import { ROOM, WINDOW } from "../room/dimensions";
+import { tintBulb, useLightLevel } from "../useLightLevel";
 
 const TOP_Y = 0.75;
 const TOP_H = 0.045;
@@ -19,18 +23,24 @@ interface DeskProps extends DeskItemProps {
 
 export function Desk({ desk, animate, lampHidden = false }: DeskProps) {
   const item = { desk, animate, surface: SURFACE };
+  const decor = useRef<Group>(null);
+  useLayoutEffect(() => {
+    stripRaycast(decor.current);
+  }, []);
   return (
     <group position={[WINDOW.centerX, 0, ROOM.backZ + 0.33]}>
-      <DeskFrame />
-      <EnvelopeStack />
+      <group ref={decor}>
+        <DeskFrame />
+        <EnvelopeStack />
+        <DeskLamp hidden={lampHidden} animate={animate} />
+        <Mug position={[0.12, SURFACE, -0.16]} />
+        <BookStack position={[-0.5, SURFACE, -0.12]} />
+        <Chair />
+      </group>
       <LetterItem {...item} />
       <NotebookItem {...item} />
       <PenItem {...item} />
       <CraneItem {...item} />
-      <DeskLamp hidden={lampHidden} />
-      <Mug position={[0.12, SURFACE, -0.16]} />
-      <BookStack position={[-0.5, SURFACE, -0.12]} />
-      <Chair />
     </group>
   );
 }
@@ -92,7 +102,19 @@ function EnvelopeStack() {
  * inside the room can frame it out, so only there its meshes are hidden. The light
  * stays mounted: changing the scene's light count would recompile every material.
  */
-function DeskLamp({ hidden }: { hidden: boolean }) {
+const DESK_LAMP_INTENSITY = 1.1;
+const DESK_SHADE_GLOW = 0.12;
+const DESK_BULB = new Color("#ffe6c0");
+
+function DeskLamp({ hidden, animate }: { hidden: boolean; animate: boolean }) {
+  const light = useRef<PointLight>(null);
+  const shade = useRef<MeshStandardMaterial>(null);
+  const bulb = useRef<MeshBasicMaterial>(null);
+  useLightLevel("desk", animate, (level) => {
+    if (light.current) light.current.intensity = DESK_LAMP_INTENSITY * level;
+    if (shade.current) shade.current.emissiveIntensity = DESK_SHADE_GLOW * level;
+    if (bulb.current) tintBulb(bulb.current, DESK_BULB, level);
+  });
   const brass = <meshStandardMaterial color={palette.brass} metalness={0.7} roughness={0.35} />;
   return (
     <group position={[0.46, SURFACE, -0.14]}>
@@ -109,20 +131,21 @@ function DeskLamp({ hidden }: { hidden: boolean }) {
           <mesh userData={{ noGlow: true }} castShadow>
             <coneGeometry args={[0.1, 0.13, 28, 1, true]} />
             <meshStandardMaterial
+              ref={shade}
               color={palette.sageDeep}
               emissive={palette.lampGlow}
-              emissiveIntensity={0.12}
+              emissiveIntensity={DESK_SHADE_GLOW}
               roughness={0.6}
               side={2}
             />
           </mesh>
           <mesh position={[0, -0.04, 0]} userData={{ noGlow: true }}>
             <sphereGeometry args={[0.03, 12, 12]} />
-            <meshBasicMaterial color="#ffe6c0" toneMapped={false} />
+            <meshBasicMaterial ref={bulb} color="#ffe6c0" toneMapped={false} />
           </mesh>
         </group>
       </group>
-      <pointLight position={[-0.1, 0.3, 0.06]} color={palette.lampGlow} intensity={1.1} distance={3} decay={2} />
+      <pointLight ref={light} position={[-0.1, 0.3, 0.06]} color={palette.lampGlow} intensity={DESK_LAMP_INTENSITY} distance={3} decay={2} />
     </group>
   );
 }

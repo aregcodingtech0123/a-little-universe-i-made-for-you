@@ -2,7 +2,8 @@
 
 import type { ThreeEvent } from "@react-three/fiber";
 import type { HotspotId } from "@/lib/hotspots";
-import type { DeskInteraction } from "./desk/motion";
+import type { DeskInteraction, DomeInteraction } from "./desk/motion";
+import type { DomeFocusPhase } from "@/lib/celestialDomeFocus";
 import type { LibraryInteraction } from "./library/motion";
 import type { DrawerInteraction } from "./drawer/motion";
 import type { PhotoInteraction } from "./photos/motion";
@@ -13,10 +14,15 @@ import { RoomShell } from "./room/RoomShell";
 import { SetDressing } from "./room/SetDressing";
 import { Desk } from "./objects/Desk";
 import { Bookshelf } from "./objects/Bookshelf";
+import { CelestialDomeItem } from "./desk/CelestialDomeItem";
+import { DeskOverviewHitAreas } from "./desk/DeskOverviewHitAreas";
 import { BedroomWindow } from "./window/BedroomWindow";
+import { ROOM, WINDOW } from "./room/dimensions";
 import type { WindowAtmosphereId } from "@/lib/windowAtmospheres";
 import { PhotoWall } from "./objects/PhotoWall";
 import { Nightstand } from "./objects/Nightstand";
+import { Computer } from "./objects/Computer";
+import type { SpotKey } from "@/lib/corverde/anchors";
 import { Corverde, type CorverdeSceneProps } from "./corverde/Corverde";
 
 export interface SceneQuality {
@@ -34,6 +40,10 @@ export interface RoomSceneProps {
   parallax: boolean;
   quality: SceneQuality;
   desk: DeskInteraction;
+  dome: DomeInteraction;
+  domeFocusPhase: DomeFocusPhase;
+  onDomeFocusSettle: (leg: "in" | "out") => void;
+  musicBox: DeskInteraction;
   library: LibraryInteraction;
   drawer: DrawerInteraction;
   photos: PhotoInteraction;
@@ -45,6 +55,7 @@ export interface RoomSceneProps {
   onArrive: (destination: HotspotId | null) => void;
   /** The camera is at (or flying to) Corverde. */
   closeUp: boolean;
+  closeUpSpot: SpotKey | null;
   onCloseUpSettle: (closeUp: boolean) => void;
   /** The little companion; null while it is hidden. */
   corverde: CorverdeSceneProps | null;
@@ -64,6 +75,10 @@ export function RoomScene({
   parallax,
   quality,
   desk,
+  dome,
+  domeFocusPhase,
+  onDomeFocusSettle,
+  musicBox,
   library,
   drawer,
   photos,
@@ -73,6 +88,7 @@ export function RoomScene({
   onHover,
   onArrive,
   closeUp,
+  closeUpSpot,
   onCloseUpSettle,
   corverde,
 }: RoomSceneProps) {
@@ -88,18 +104,25 @@ export function RoomScene({
         parallax={parallax}
         onArrive={onArrive}
         closeUp={closeUp}
+        closeUpSpot={closeUpSpot}
         onSettle={onCloseUpSettle}
+        domeFocusPhase={domeFocusPhase}
+        onDomeFocusSettle={onDomeFocusSettle}
       />
-      <Lighting shadowMapSize={quality.shadowMapSize} />
+      <Lighting shadowMapSize={quality.shadowMapSize} animate={animate} />
       <StaticShadows />
 
       <group {...occluder}>
         <RoomShell />
-        <SetDressing />
+        <SetDressing animate={animate} />
       </group>
 
+      <group position={[WINDOW.centerX, 0, ROOM.backZ + 0.33]}>
+        <CelestialDomeItem dome={dome} animate={animate} />
+      </group>
       <Interactive id="desk" {...hotspot}>
         <Desk desk={desk} animate={animate} lampHidden={deskLampHidden} />
+        {interactive && <DeskOverviewHitAreas />}
       </Interactive>
       <Interactive id="bookshelf" {...hotspot}>
         <Bookshelf library={library} animate={animate} />
@@ -119,7 +142,10 @@ export function RoomScene({
         <PhotoWall animate={animate} focused={selected === "photos"} photos={photos} />
       </Interactive>
       <Interactive id="drawer" {...hotspot}>
-        <Nightstand drawer={drawer} animate={animate} focused={selected === "drawer"} />
+        <Nightstand drawer={drawer} musicBox={musicBox} animate={animate} focused={selected === "drawer"} />
+      </Interactive>
+      <Interactive id="computer" {...hotspot}>
+        <Computer focused={selected === "computer"} animate={animate} />
       </Interactive>
       {/* after the camera rig, so it reads this frame's camera */}
       {corverde && <Corverde {...corverde} />}

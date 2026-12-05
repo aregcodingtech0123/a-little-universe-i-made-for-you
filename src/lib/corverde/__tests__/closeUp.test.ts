@@ -7,6 +7,7 @@ import {
   closeUpReducer,
   canEngage,
   CORVERDE_VIEW,
+  corverdeViewForSpot,
   hitShiftFor,
   isLocked,
   rigCloseUp,
@@ -120,9 +121,13 @@ describe("derived flags: the camera and the lock", () => {
     expect(rigCloseUp(still("active"), null)).toBe(false);
   });
 
-  it("navigation always wins over the close-up", () => {
+  it("flies to Corverde during a travel session even when a hotspot is selected", () => {
     const hotspots: HotspotId[] = ["desk", "bookshelf", "window", "photos", "drawer"];
-    for (const id of hotspots) for (const phase of PHASES) expect(rigCloseUp(travel(phase), id)).toBe(false);
+    for (const id of hotspots) {
+      expect(rigCloseUp(travel("entering"), id)).toBe(true);
+      expect(rigCloseUp(travel("active"), id)).toBe(true);
+      expect(rigCloseUp(travel("leaving"), id)).toBe(false);
+    }
   });
 
   it("locks hotspots during a travel session but never in a stationary one", () => {
@@ -158,13 +163,20 @@ describe("canEngage", () => {
               for (const reducedMotion of [false, true])
                 for (const phase of PHASES) {
                   const result = canEngage({ selected, moving, reading, introActive, visible, reducedMotion, phase });
-                  const free = selected === null && !moving && !reading && !introActive && visible && phase === "off";
+                  const free = !moving && !reading && !introActive && visible && phase === "off";
                   expect(result).toBe(free ? (reducedMotion ? "still" : "travel") : null);
                 }
   });
 });
 
 describe("close-up camera data", () => {
+  it("frames each contextual spot at its body centre, not always home", () => {
+    const home = corverdeViewForSpot("home", 1280, 720);
+    const desk = corverdeViewForSpot("desk", 1280, 720);
+    expect(desk.target[0]).not.toBeCloseTo(home.target[0]!, 1);
+    expect(desk.target[2]).not.toBeCloseTo(home.target[2]!, 1);
+  });
+
   it("is anchored on Corverde's home spot, which is unchanged", () => {
     const home = SPOTS.home;
     expect(home.kind).toBe("world");

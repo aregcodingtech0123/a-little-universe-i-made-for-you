@@ -20,13 +20,15 @@ export type CorverdePlace =
   | "drawer"
   | "drawer.open"
   | "drawer.envelope"
-  | "drawer.note";
+  | "drawer.note"
+  | "computer"
+  | "computer.screen";
 
-export type NavSnapshot = Pick<NavState, "selected" | "moving" | "desk" | "library" | "drawer" | "photos" | "window">;
+export type NavSnapshot = Pick<NavState, "selected" | "moving" | "desk" | "library" | "drawer" | "photos" | "window" | "computer">;
 
 /** The place for the current navigation state. During a camera move it is the destination. */
 export function placeFor(nav: NavSnapshot): CorverdePlace {
-  const { selected, desk, library, drawer, photos, window } = nav;
+  const { selected, desk, library, drawer, photos, window, computer } = nav;
   switch (selected) {
     case null:
       return "home";
@@ -45,6 +47,8 @@ export function placeFor(nav: NavSnapshot): CorverdePlace {
       if (drawer.stage >= 3) return "drawer.note";
       if (drawer.stage === 2) return "drawer.envelope";
       return drawer.stage === 1 ? "drawer.open" : "drawer";
+    case "computer":
+      return computer.on ? "computer.screen" : "computer";
   }
 }
 
@@ -57,7 +61,9 @@ export function isReadingPlace(place: CorverdePlace) {
     place === "photos.held" ||
     place === "window.note" ||
     place === "drawer.envelope" ||
-    place === "drawer.note"
+    place === "drawer.note" ||
+    // the lit screen is something to use, not to interrupt: Corverde keeps still and quiet beside it
+    place === "computer.screen"
   );
 }
 

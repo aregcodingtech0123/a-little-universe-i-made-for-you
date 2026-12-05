@@ -2,12 +2,18 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
-import { Object3D, SpotLight } from "three";
+import { Object3D, PointLight, SpotLight } from "three";
 import { palette } from "@/lib/palette";
+import { useLightLevel } from "./useLightLevel";
 
 interface LightingProps {
   shadowMapSize: number;
+  animate: boolean;
 }
+
+/** Designed intensities of the ceiling light's two sources (what "on" means). */
+const KEY_INTENSITY = 22;
+const BOUNCE_INTENSITY = 3;
 
 /**
  * Lighting is the art direction of this scene:
@@ -15,10 +21,13 @@ interface LightingProps {
  *  - a cool moonlight spill through the window for contrast
  *  - small warm practicals (desk lamp, floor lamp, fairy lights) live with
  *    their objects and do not cast shadows, to keep mobile GPUs happy
+ *  - every practical (and the pendant) has a switch: see lib/lighting.ts. The hemisphere/ambient
+ *    fill and the moonlight are atmosphere and stay on, so the room never goes black
  *  - a dim navy/warm hemisphere fill so shadows never crush to black
  */
-export function Lighting({ shadowMapSize }: LightingProps) {
+export function Lighting({ shadowMapSize, animate }: LightingProps) {
   const key = useRef<SpotLight>(null);
+  const bounce = useRef<PointLight>(null);
   const moon = useRef<SpotLight>(null);
   const keyTarget = useRef<Object3D>(null);
   const moonTarget = useRef<Object3D>(null);
@@ -28,19 +37,27 @@ export function Lighting({ shadowMapSize }: LightingProps) {
     if (moon.current && moonTarget.current) moon.current.target = moonTarget.current;
   }, []);
 
+  // The ceiling switch scales the pendant's key and its bounce. Intensity only: the lights stay in
+  // the scene (their count must not change) and the key keeps casting into the frozen shadow map,
+  // which simply has no light to show it while the switch is off.
+  useLightLevel("ceiling", animate, (level) => {
+    if (key.current) key.current.intensity = KEY_INTENSITY * level;
+    if (bounce.current) bounce.current.intensity = BOUNCE_INTENSITY * level;
+  });
+
   return (
     <>
       <hemisphereLight args={["#52669a", "#4a3422", 1.35]} />
       <ambientLight color={palette.cream} intensity={0.12} />
       {/* soft warm bounce near the ceiling so upper walls don't crush to black */}
-      <pointLight position={[0.4, 2.7, 0.6]} color="#ffd2a1" intensity={3} distance={7} decay={1.6} />
+      <pointLight ref={bounce} position={[0.4, 2.7, 0.6]} color="#ffd2a1" intensity={BOUNCE_INTENSITY} distance={7} decay={1.6} />
 
       {/* Warm key from the pendant */}
       <spotLight
         ref={key}
         position={[0.3, 2.62, -0.55]}
         color="#ffcf9a"
-        intensity={22}
+        intensity={KEY_INTENSITY}
         angle={1.05}
         penumbra={1}
         decay={2}

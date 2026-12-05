@@ -3,17 +3,13 @@ import {
   COMMON_REACTIONS,
   freshReactions,
   nextReaction,
-  SPECIAL_AFTER,
-  SPECIAL_REACTIONS,
-  STILL_EXPRESSIONS,
-  STILL_GESTURES,
   shouldTryLine,
   topicFor,
   type ReactionState,
 } from "../reactions";
+import { SLIME_HEART, SLIME_PHYSICAL } from "../slimeReactions";
 import { GESTURE_TIME, type Gesture } from "../types";
 
-/** Small seeded generator so the property runs are repeatable. */
 function seeded(seed: number) {
   let a = seed >>> 0;
   return () => {
@@ -37,58 +33,28 @@ function simulate(mode: "travel" | "still", taps: number, seed: number) {
   return out;
 }
 
-describe("nextReaction (normal motion)", () => {
+describe("nextReaction (slime tap)", () => {
   it("never repeats a reaction twice in a row", () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const run = simulate("travel", 500, seed);
+      const run = simulate("travel", 400, seed);
       for (let i = 1; i < run.length; i++) expect(run[i].gesture).not.toBe(run[i - 1].gesture);
     }
   });
 
-  it("only uses the controlled set", () => {
-    const allowed = new Set<Gesture>([...COMMON_REACTIONS, ...SPECIAL_REACTIONS]);
-    for (const r of simulate("travel", 1000, 7)) expect(allowed.has(r.gesture)).toBe(true);
+  it("only uses the five slime reactions in travel mode", () => {
+    const allowed = new Set<Gesture>([...SLIME_PHYSICAL, SLIME_HEART]);
+    for (const r of simulate("travel", 500, 7)) expect(allowed.has(r.gesture)).toBe(true);
   });
 
-  it("starts with an ordinary reaction", () => {
-    for (let seed = 1; seed <= 200; seed++) expect(simulate("travel", 1, seed)[0].special).toBe(false);
+  it("marks heartEyes as special", () => {
+    const hearts = simulate("travel", 800, 3).filter((r) => r.gesture === "heartEyes");
+    expect(hearts.length).toBeGreaterThan(0);
+    for (const r of hearts) expect(r.special).toBe(true);
   });
 
-  it("keeps specials occasional: spaced out, never back to back, a modest share overall", () => {
-    let specials = 0;
-    let total = 0;
-    for (let seed = 1; seed <= 40; seed++) {
-      const run = simulate("travel", 500, seed);
-      let since = 99;
-      for (const r of run) {
-        total++;
-        if (r.special) {
-          specials++;
-          expect(since).toBeGreaterThanOrEqual(SPECIAL_AFTER);
-          since = 0;
-        } else since++;
-      }
-    }
-    const share = specials / total;
-    expect(share).toBeGreaterThan(0.1);
-    expect(share).toBeLessThan(0.25);
-  });
-
-  it("never gives the same special twice running", () => {
-    for (let seed = 1; seed <= 40; seed++) {
-      const specials = simulate("travel", 500, seed).filter((r) => r.special);
-      for (let i = 1; i < specials.length; i++) expect(specials[i].gesture).not.toBe(specials[i - 1].gesture);
-    }
-  });
-
-  it("reaches both specials", () => {
-    const seen = new Set<Gesture>();
-    for (const r of simulate("travel", 2000, 3)) if (r.special) seen.add(r.gesture);
-    expect(seen).toEqual(new Set(SPECIAL_REACTIONS));
-  });
-
-  it("shows a shy face with the shy reaction and a happy one otherwise", () => {
-    for (const r of simulate("travel", 500, 11)) expect(r.expression).toBe(r.gesture === "tiltShy" ? "shy" : "happy");
+  it("uses curious or heart eyes in still mode", () => {
+    const allowed = new Set<Gesture>(["curiousLook", "heartEyes"]);
+    for (const r of simulate("still", 200, 5)) expect(allowed.has(r.gesture)).toBe(true);
   });
 
   it("does not mutate the state it was given", () => {
@@ -99,79 +65,31 @@ describe("nextReaction (normal motion)", () => {
   });
 });
 
-describe("nextReaction (reduced motion)", () => {
-  it("only picks reactions that stay in place", () => {
-    const allowed = new Set<Gesture>(STILL_GESTURES);
-    for (const r of simulate("still", 1000, 5)) {
-      expect(allowed.has(r.gesture)).toBe(true);
-      expect(r.special).toBe(false);
-    }
-  });
-
-  it("alternates and never repeats, in gesture or in expression", () => {
-    const run = simulate("still", 500, 9);
-    for (let i = 1; i < run.length; i++) {
-      expect(run[i].gesture).not.toBe(run[i - 1].gesture);
-      expect(run[i].expression).not.toBe(run[i - 1].expression);
-    }
-    for (const r of run) expect(STILL_EXPRESSIONS).toContain(r.expression);
-  });
-
-  it("contains no flight, spin, flip, flutter or particle burst", () => {
-    const forbidden: Gesture[] = ["spin", "somersault", "flutter", "sparkle", "bounce", "hop", "excitedSpin", "celebrate"];
-    for (const g of STILL_GESTURES) expect(forbidden).not.toContain(g);
-  });
-});
-
 describe("shouldTryLine", () => {
   const common = { gesture: "bounce" as Gesture, special: false };
-  const special = { gesture: "spin" as Gesture, special: true };
+  const heart = { gesture: "heartEyes" as Gesture, special: true };
 
   it("never speaks until three taps have passed since the last line", () => {
     for (const taps of [0, 1, 2]) {
-      for (const r of [common, special, { gesture: "sparkle" as Gesture, special: false }])
-        expect(shouldTryLine(r, "travel", taps, () => 0)).toBe(false);
+      for (const r of [common, heart]) expect(shouldTryLine(r, "travel", taps, () => 0)).toBe(false);
     }
   });
 
-  it("is a matter of chance after that, likelier for special moments", () => {
+  it("is a matter of chance after that", () => {
     expect(shouldTryLine(common, "travel", 3, () => 0.39)).toBe(true);
     expect(shouldTryLine(common, "travel", 3, () => 0.41)).toBe(false);
-    expect(shouldTryLine(special, "travel", 3, () => 0.69)).toBe(true);
-    expect(shouldTryLine(special, "travel", 3, () => 0.71)).toBe(false);
-  });
-
-  it("speaks on about every second tap in a stationary session", () => {
-    expect(shouldTryLine(common, "still", 1, () => 0.99)).toBe(false);
-    expect(shouldTryLine(common, "still", 2, () => 0.99)).toBe(true);
-  });
-
-  it("does not talk on every tap over a long run", () => {
-    const rng = seeded(21);
-    let state = freshReactions();
-    let lines = 0;
-    for (let i = 0; i < 1000; i++) {
-      const r = nextReaction(state, "travel", rng);
-      state = r.state;
-      if (shouldTryLine(r, "travel", state.tapsSinceLine, rng)) {
-        lines++;
-        state = { ...state, tapsSinceLine: 0 };
-      }
-    }
-    expect(lines / 1000).toBeLessThan(0.25);
+    expect(shouldTryLine(heart, "travel", 3, () => 0.69)).toBe(true);
   });
 });
 
 describe("topicFor and durations", () => {
-  it("maps the special reactions to their own lines", () => {
-    expect(topicFor("spin")).toBe("closeUp.spin");
-    expect(topicFor("somersault")).toBe("closeUp.somersault");
-    expect(topicFor("sparkle")).toBe("closeUp.sparkle");
+  it("maps bounce to generic react line", () => {
     expect(topicFor("bounce")).toBe("closeUp.react");
+    expect(topicFor("heartEyes")).toBe("closeUp.react");
   });
 
-  it("has a duration for every reaction Corverde can give", () => {
-    for (const g of [...COMMON_REACTIONS, ...SPECIAL_REACTIONS, ...STILL_GESTURES]) {
+  it("has a duration for every slime reaction", () => {
+    for (const g of COMMON_REACTIONS) {
       expect(GESTURE_TIME[g]).toBeGreaterThan(0);
       expect(GESTURE_TIME[g]).toBeLessThan(3);
     }

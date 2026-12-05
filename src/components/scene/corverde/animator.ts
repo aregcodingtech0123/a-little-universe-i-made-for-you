@@ -1,8 +1,10 @@
 import { Color, MathUtils, Vector3, type BufferAttribute, type Group, type Mesh, type PerspectiveCamera, type Points, type Sprite } from "three";
 import { besidePage, pageRect, SPOTS, type SpotKey, type WorldSpot } from "@/lib/corverde/anchors";
+import { introGreetWorldPosition } from "@/lib/corverde/introEntrance";
 import { HIT_MAX, HIT_MAX_CLOSE_UP, hitShiftFor } from "@/lib/corverde/closeUp";
 import { GESTURE_TIME, type CorverdeDirective, type CorverdeLink, type Expression, type Gesture } from "@/lib/corverde/types";
 import { uiInsets } from "../cameraPose";
+import { heartEyesFrame, heartEyesMorph, heartIrisScale } from "./heartEyes";
 import { BODY, COLORS, PARTICLE_COUNT, type CorverdeResources } from "./model";
 
 /** The scene graph parts the animator moves. */
@@ -10,6 +12,9 @@ export interface Rig {
   root: Group;
   motion: Group;
   eyes: [Group, Group];
+  irises: [Mesh, Mesh];
+  pupils: [Mesh, Mesh];
+  heartIrises: [Mesh, Mesh];
   lids: [Mesh, Mesh];
   shines: [Group, Group];
   smile: Mesh;
@@ -42,19 +47,26 @@ interface Face {
 }
 
 const FACES: Record<Expression, Face> = {
-  happy: { lid: 0, wide: 0.88, blush: 0.18, mouthO: 0, smile: 1.15, tilt: 0.04, up: 0, away: 0, glow: 1 },
-  curious: { lid: 0, wide: 1.12, blush: 0, mouthO: 0.12, smile: 0.7, tilt: 0.26, up: 0.1, away: 0, glow: 1 },
+  happy: { lid: 0, wide: 0.88, blush: 0.18, mouthO: 0, smile: 1.12, tilt: 0.04, up: 0, away: 0, glow: 1 },
+  curious: { lid: 0, wide: 1.12, blush: 0, mouthO: 0.14, smile: 0.82, tilt: 0.26, up: 0.1, away: 0, glow: 1 },
   shy: { lid: 0.22, wide: 0.92, blush: 0.8, mouthO: 0, smile: 0.85, tilt: -0.16, up: -0.2, away: 1, glow: 0.9 },
   sleepy: { lid: 0.6, wide: 0.95, blush: 0.08, mouthO: 0, smile: 0.5, tilt: 0.12, up: -0.25, away: 0, glow: 0.45 },
   surprised: { lid: 0, wide: 1.28, blush: 0, mouthO: 1, smile: 0, tilt: 0, up: 0.05, away: 0, glow: 1.25 },
-  thoughtful: { lid: 0.12, wide: 1, blush: 0.05, mouthO: 0, smile: 0.6, tilt: 0.1, up: 1, away: 0, glow: 0.85 },
+  thoughtful: { lid: 0.12, wide: 1, blush: 0.05, mouthO: 0, smile: 0.9, tilt: 0.1, up: 1, away: 0, glow: 0.85 },
 };
 
 const FACE_KEYS = Object.keys(FACES.happy) as (keyof Face)[];
 
 // ---------------------------------------------------------------- gestures / idle
 /** What stays under reduced motion: nothing that travels, spins or bounces. */
-const STILL_OK = new Set<Gesture | "land">(["eyesSmile", "heartLight", "wave", "stretch"]);
+const STILL_OK = new Set<Gesture | "land">([
+  "eyesSmile",
+  "heartLight",
+  "heartEyes",
+  "curiousLook",
+  "wave",
+  "stretch",
+]);
 
 type Idle =
   | "doubleBlink"
@@ -69,7 +81,8 @@ type Idle =
   | "reach"
   | "lookUp"
   | "gazeDrift"
-  | "wave";
+  | "wave"
+  | "tinyBounce";
 
 const IDLE_TIME: Record<Idle, number> = {
   doubleBlink: 0.7,
@@ -85,13 +98,47 @@ const IDLE_TIME: Record<Idle, number> = {
   lookUp: 2.8,
   gazeDrift: 4.5,
   wave: 1.4,
+  tinyBounce: 0.85,
 };
+
+/** Piecewise keyframes `[progress, value]`, eased between neighbouring keys. */
+type Keys = readonly (readonly [number, number])[];
+const keyframes = (p: number, k: Keys) => {
+  if (p <= k[0][0]) return k[0][1];
+  for (let i = 1; i < k.length; i++) {
+    if (p <= k[i][0]) {
+      const [p0, v0] = k[i - 1];
+      const [p1, v1] = k[i];
+      return MathUtils.lerp(v0, v1, MathUtils.smoothstep(p, p0, p1));
+    }
+  }
+  return k[k.length - 1][1];
+};
+
+/** The entrance pop: scale (with overshoot), and the stretch / squash that goes with it. */
+const POP_SCALE: Keys = [[0, 0], [0.16, 1.18], [0.4, 0.93], [0.62, 1.04], [0.82, 0.99], [1, 1]];
+const POP_SY: Keys = [[0, 1], [0.12, 1.24], [0.3, 1.08], [0.46, 0.78], [0.6, 1.08], [0.78, 0.97], [1, 1]];
+const POP_SX: Keys = [[0, 1], [0.12, 0.84], [0.3, 0.95], [0.46, 1.22], [0.6, 0.95], [0.78, 1.02], [1, 1]];
 
 /** Smooth 0 → 1 → 0 with flat ends. */
 const bump = (p: number) => Math.sin(Math.PI * MathUtils.clamp(p, 0, 1)) ** 2;
 const easeInOut = (p: number) => MathUtils.smootherstep(p, 0, 1);
 /** 0 → 1 → hold → 0: for poses held through the middle of a gesture. */
 const hold = (p: number, a = 0.18, b = 0.82) => MathUtils.smoothstep(p, 0, a) * (1 - MathUtils.smoothstep(p, b, 1));
+/** Idle blink duration (close → hold → open), seconds. */
+const BLINK_DURATION = 0.19;
+/**
+ * Eyes never close to a line: a blink is a soft squint down to this fraction of their height,
+ * a deliberate lid expression (sleepy, happy "smile eyes", dozing) to a slightly lower one.
+ */
+export const BLINK_MIN_SCALE = 0.6;
+export const LID_MIN_SCALE = 0.45;
+const blinkCurve = (u: number) => {
+  const x = MathUtils.clamp(u, 0, 1);
+  if (x <= 0.38) return MathUtils.smootherstep(0, 0.38, x);
+  if (x <= 0.52) return 1;
+  return 1 - MathUtils.smootherstep(0.52, 1, x);
+};
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
 
@@ -139,6 +186,8 @@ export class CorverdeAnimator {
   private scale = 1;
   private visible = 0;
   private placed = false;
+  /** Frames rendered so far: while hidden at first, the figure is drawn at a vanishing size so its shaders compile early. */
+  private frames = 0;
   private spot: SpotKey | null = null;
   private flight: Flight | null = null;
   private target: Target = {
@@ -199,7 +248,7 @@ export class CorverdeAnimator {
     const { rig } = this;
 
     // ---------- where to be ----------
-    this.resolve(directive.spot, camera, size);
+    this.resolve(directive.spot, camera, size, directive, reducedMotion);
     const tg = this.target;
     if (!this.placed) {
       this.pos.copy(tg.position);
@@ -212,7 +261,8 @@ export class CorverdeAnimator {
     if (directive.spot !== this.spot) {
       this.spot = directive.spot;
       const distance = this.pos.distanceTo(tg.position);
-      if (!animate || distance < 0.003) {
+      const introHop = directive.introLock && (directive.spot === "intro.recess" || directive.spot === "intro.hide");
+      if (!animate || distance < 0.003 || introHop) {
         // no flight: arrive (or appear) in place
         this.flight = null;
         this.pos.copy(tg.position);
@@ -266,19 +316,23 @@ export class CorverdeAnimator {
     // ---------- cues from the behaviour layer ----------
     const cue = directive.cue;
     if (cue && cue.seq !== this.lastCue) {
-      this.lastCue = cue.seq;
-      this.startGesture(cue.gesture, cue.seq, animate);
+      if (this.startGesture(cue.gesture, cue.seq, animate)) {
+        this.lastCue = cue.seq;
+      }
     }
     const g = this.gesture;
     let gp = 0;
     if (g) {
       g.t += dt / GESTURE_TIME[g.kind];
       gp = Math.min(1, g.t);
-      if (g.t >= 1) this.gesture = null;
+      if (g.t >= 1) {
+        this.gesture = null;
+        if (g.kind === "popIn") this.link.popLanded = true;
+      }
     }
 
     // ---------- idle variations (only when nothing else is going on) ----------
-    const calm = directive.calm && !this.flight && !g;
+    const calm = directive.calm && !this.flight && !g && !directive.introLock;
     if (!calm) {
       if (!directive.calm) this.idle = null;
       this.nextIdleAt = Math.max(this.nextIdleAt, t + 4);
@@ -306,15 +360,18 @@ export class CorverdeAnimator {
     if (t >= this.blinkAt && this.blinkT < 0) this.blinkT = 0;
     let blink = 0;
     if (this.blinkT >= 0) {
-      this.blinkT += dt / 0.15;
-      blink = Math.sin(Math.PI * Math.min(1, this.blinkT));
+      this.blinkT += dt / BLINK_DURATION;
+      blink = blinkCurve(Math.min(1, this.blinkT));
       if (this.blinkT >= 1) {
         this.blinkT = -1;
         this.blinkAt = t + rand(2.4, 6);
       }
     }
     const db = idleIs("doubleBlink");
-    if (db >= 0) blink = Math.max(blink, Math.abs(Math.sin(db * Math.PI * 2)));
+    if (db >= 0) {
+      const dbU = (db % 0.5) / 0.5;
+      blink = Math.max(blink, blinkCurve(dbU));
+    }
 
     // ---------- body motion (model space, scaled with the figure) ----------
     const m = rig.motion;
@@ -378,9 +435,52 @@ export class CorverdeAnimator {
     let lidOverride = 0;
     let smileBoost = 0;
     let heart = 0;
+    let heartEye = 0;
+    let heartWiden = 0;
+    let heartBeat = 0;
     let flutter = 0;
+    let popShown = -1;
     if (g) {
       switch (g.kind) {
+        case "wobble":
+          roll += Math.sin(gp * Math.PI * 5) * 0.22 * (1 - gp * 0.35);
+          sx += Math.sin(gp * Math.PI * 6) * 0.08 * (1 - gp);
+          yaw += Math.sin(gp * Math.PI * 4) * 0.12 * (1 - gp);
+          break;
+        case "happyJump": {
+          const h = Math.sin(gp * Math.PI);
+          sy -= h * 0.14 * (gp < 0.15 ? 1 : 0);
+          y += h * 0.022;
+          sy += h * 0.06 * Math.max(0, gp - 0.75);
+          break;
+        }
+        case "curiousLook": {
+          const h = hold(gp, 0.2, 0.75);
+          pitch -= 0.18 * h;
+          roll += 0.12 * h;
+          gx = MathUtils.lerp(gx, 0.85, h);
+          gy = MathUtils.lerp(gy, 0.15, h * 0.5);
+          break;
+        }
+        case "heartEyes": {
+          const hf = heartEyesFrame(gp);
+          heartWiden = hf.heartWiden;
+          heartEye = hf.heartEye;
+          heartBeat = hf.heartBeat;
+          gx = MathUtils.lerp(gx, 0, heartEye * 0.85); // the hearts look straight at the visitor
+          break;
+        }
+        case "popIn": {
+          // the entrance: out of nowhere, overshoots, hops, lands with a squash, settles
+          popShown = keyframes(gp, POP_SCALE);
+          y += 0.05 * Math.sin(Math.PI * MathUtils.clamp(gp / 0.46, 0, 1)) +
+            0.014 * Math.sin(Math.PI * MathUtils.clamp((gp - 0.5) / 0.3, 0, 1));
+          sy *= keyframes(gp, POP_SY);
+          sx *= keyframes(gp, POP_SX);
+          roll += Math.sin(gp * Math.PI * 2) * 0.1 * (1 - gp);
+          smileBoost = 0.3 * bump(gp);
+          break;
+        }
         case "wave": {
           const h = hold(gp, 0.15, 0.85);
           arms.r = MathUtils.lerp(arms.r, 2.45 + Math.sin(gp * Math.PI * 7) * 0.35, h);
@@ -388,10 +488,14 @@ export class CorverdeAnimator {
           smileBoost = 0.2 * h;
           break;
         }
-        case "bounce":
-          y += Math.abs(Math.sin(gp * Math.PI * 2)) * 0.012 * (1 - gp * 0.5);
-          sy += Math.sin(gp * Math.PI * 4) * 0.05 * (1 - gp);
+        case "bounce": {
+          const c = Math.sin(gp * Math.PI);
+          sy -= c * 0.16 * (gp < 0.22 ? 1 : 0);
+          y += c * 0.018;
+          sx += c * 0.04;
+          sy += c * 0.05 * Math.max(0, gp - 0.65);
           break;
+        }
         case "hop":
           y += Math.sin(gp * Math.PI) * 0.016;
           sy += Math.sin(gp * Math.PI * 2) * 0.05;
@@ -478,6 +582,14 @@ export class CorverdeAnimator {
       }
     }
 
+    if (directive.holdIntroHeartEyes) {
+      const hf = heartEyesFrame(0.52);
+      heartWiden = Math.max(heartWiden, hf.heartWiden);
+      heartEye = Math.max(heartEye, hf.heartEye);
+      heartBeat = Math.max(heartBeat, hf.heartBeat);
+      gx = MathUtils.lerp(gx, 0, heartEye * 0.85);
+    }
+
     // ---------- idle variations ----------
     if (idle) {
       const b = bump(ip);
@@ -530,6 +642,12 @@ export class CorverdeAnimator {
         case "wave":
           arms.r = MathUtils.lerp(arms.r, 2.3 + Math.sin(ip * Math.PI * 6) * 0.3, hold(ip));
           break;
+        case "tinyBounce": {
+          const b = bump(ip) * 0.55;
+          y += b * 0.004;
+          sy -= b * 0.03;
+          break;
+        }
       }
     }
 
@@ -538,21 +656,59 @@ export class CorverdeAnimator {
     m.scale.set(sx, sy, (sx + sy) / 2);
 
     // ---------- face ----------
-    const closed = MathUtils.clamp(Math.max(f.lid, blink, lidOverride), 0, 1);
+    // Heart eyes own the eyes: no squint or lid is applied over the hearts.
+    const heartMorph = MathUtils.clamp(heartEye, 0, 1);
+    const { heartVis, irisVis: irisMorph, closeGate } = heartEyesMorph(heartMorph);
+    const lidExpr = MathUtils.clamp(Math.max(f.lid, lidOverride), 0, 1) * closeGate;
+    const blinkAmt = MathUtils.clamp(blink, 0, 1) * closeGate;
+    const irisVis = Math.max(0.0001, irisMorph);
+    const heartW = heartIrisScale(heartMorph, heartBeat);
     for (let i = 0; i < 2; i++) {
       const eye = rig.eyes[i];
-      eye.position.x = (i === 0 ? -0.0175 : 0.0175) + gx * 0.0028;
-      eye.position.y = 0.005 + gy * 0.0024;
-      eye.scale.set(1, 1.2 * f.wide, 0.5);
-      rig.lids[i].rotation.x = MathUtils.lerp(-Math.PI / 2, Math.PI / 2, closed);
-      const s = Math.max(0.0001, 1 - closed * 1.4);
-      rig.shines[i].scale.setScalar(s);
+      // a soft squint: the eye gets shorter and a touch wider, never a line
+      const stagger = i === 1 ? blinkAmt * 0.06 : 0;
+      const blinkSquash = 1 - (blinkAmt - stagger) * (1 - BLINK_MIN_SCALE);
+      const lidSquash = 1 - lidExpr * (1 - LID_MIN_SCALE);
+      const squash = Math.min(blinkSquash, lidSquash);
+      const wideY = 1.02 + f.wide * 0.12 + heartWiden * 0.08;
+      eye.position.x = (i === 0 ? -0.019 : 0.019) + gx * 0.0028;
+      const baseY = 0.009 + gy * 0.0024;
+      // the upper lid comes down: the lower edge of the eye stays roughly where it was
+      eye.position.y = baseY - (1 - squash) * 0.0045;
+      eye.scale.set(1 + heartWiden * 0.06 + (1 - squash) * 0.07, wideY * squash, 1);
+      rig.lids[i].visible = false;
+      const heartsUp = heartVis > 0.12;
+      rig.shines[i].visible = !heartsUp;
+      rig.shines[i].scale.setScalar(1);
       rig.blush[i].scale.set(1.3, 0.8, 1);
+      rig.irises[i].visible = !heartsUp;
+      rig.irises[i].scale.set(irisVis, irisVis, 1);
+      rig.pupils[i].visible = !heartsUp && irisVis > 0.02;
+      rig.pupils[i].scale.set(irisVis, irisVis, 1);
+      const heartMesh = rig.heartIrises[i];
+      if (heartMesh) {
+        heartMesh.scale.set(heartW, heartW, 1);
+        heartMesh.visible = heartVis > 0.06;
+      }
     }
     this.res.materials.blush.opacity = MathUtils.clamp(f.blush, 0, 1) * 0.6;
-    const smile = Math.max(0.0001, f.smile + smileBoost);
-    rig.smile.scale.set(smile, Math.max(0.0001, 0.75 + smile * 0.25), 1);
-    rig.mouthO.scale.setScalar(Math.max(0.0001, f.mouthO));
+
+    const mouthO = MathUtils.clamp(f.mouthO, 0, 1);
+    const smileAmt = MathUtils.clamp(f.smile + smileBoost, 0.35, 1.35);
+    const oWeight = MathUtils.smoothstep(mouthO, 0.12, 0.72);
+    const smileWeight = 1 - oWeight;
+    rig.smile.visible = smileWeight > 0.04;
+    rig.mouthO.visible = mouthO > 0.06;
+    rig.smile.scale.set(
+      Math.max(0.0001, smileAmt * smileWeight),
+      Math.max(0.0001, (0.8 + smileAmt * 0.2) * smileWeight),
+      1,
+    );
+    rig.mouthO.scale.setScalar(Math.max(0.0001, 0.42 + mouthO * 0.75));
+    const mouthRollGoal =
+      directive.expression === "curious" ? 0.065 : directive.expression === "shy" ? -0.035 : 0;
+    rig.smile.rotation.z += (mouthRollGoal - rig.smile.rotation.z) * k;
+    rig.mouthO.rotation.z = rig.smile.rotation.z * mouthO;
 
     // ---------- limbs and wings ----------
     rig.arms[0].rotation.z = arms.l + (animate ? Math.sin(t * 1.3) * 0.06 : 0);
@@ -596,10 +752,12 @@ export class CorverdeAnimator {
     rig.heart.quaternion.copy(camera.quaternion);
 
     // ---------- root ----------
-    const shown = easeInOut(MathUtils.clamp(this.visible, 0, 1));
+    const shown = popShown >= 0 ? popShown : easeInOut(MathUtils.clamp(this.visible, 0, 1));
     rig.root.position.copy(this.pos);
     rig.root.scale.setScalar(Math.max(0.0001, this.scale * shown));
-    rig.root.visible = shown > 0.01;
+    // Compiling the figure's materials on its first visible frame stalls the entrance by ~1 s,
+    // so render it (at a vanishing size) for the first moments while it is still hidden.
+    rig.root.visible = shown > 0.01 || ++this.frames < WARM_FRAMES;
 
     // ---------- light particles ----------
     if (animate && shown > 0.5) {
@@ -614,12 +772,20 @@ export class CorverdeAnimator {
     }
     this.updateParticles(dt);
 
+    this.link.flightIdle = !this.flight;
+
     // ---------- the DOM: control and speech bubble ----------
     this.writeDom(directive, camera, size, shown);
   }
 
   // ------------------------------------------------------------ resolving spots
-  private resolve(key: SpotKey, camera: PerspectiveCamera, size: { width: number; height: number }) {
+  private resolve(
+    key: SpotKey,
+    camera: PerspectiveCamera,
+    size: { width: number; height: number },
+    directive: CorverdeDirective,
+    reducedMotion: boolean,
+  ) {
     const spot = SPOTS[key];
     const tg = this.target;
     if (spot.kind === "page") {
@@ -636,14 +802,30 @@ export class CorverdeAnimator {
         tg.hitShift = null;
         return;
       }
-      this.resolveWorld(spot.fallback, camera, size);
+      this.resolveWorld(spot.fallback, camera, size, key, reducedMotion);
       return;
     }
-    this.resolveWorld(spot, camera, size);
+    this.resolveWorld(spot, camera, size, key, reducedMotion);
   }
 
-  private resolveWorld(spot: WorldSpot, camera: PerspectiveCamera, size: { width: number; height: number }) {
+  private resolveWorld(
+    spot: WorldSpot,
+    camera: PerspectiveCamera,
+    size: { width: number; height: number },
+    spotKey?: SpotKey,
+    reducedMotion?: boolean,
+  ) {
     const tg = this.target;
+    if (spotKey === "intro.greet") {
+      introGreetWorldPosition(size.width, size.height, reducedMotion ?? false, camera, tg.position);
+      tg.scale = spot.scale;
+      tg.look.copy(camera.position);
+      tg.perch = spot.perch;
+      tg.hidden = false;
+      tg.page = false;
+      tg.hitShift = spot.hitShift ?? null;
+      return;
+    }
     const portrait = size.height >= size.width && spot.portrait !== undefined;
     const p = portrait ? spot.portrait! : spot.position;
     const perch = portrait ? (spot.portraitPerch ?? spot.perch) : spot.perch;
@@ -675,12 +857,18 @@ export class CorverdeAnimator {
   }
 
   // ------------------------------------------------------------ gestures and idle
-  private startGesture(kind: Gesture | "land", seq: number, animate: boolean) {
-    if (!animate && !STILL_OK.has(kind)) return;
+  private startGesture(kind: Gesture | "land", seq: number, animate: boolean): boolean {
+    if (!animate && !STILL_OK.has(kind)) return false;
     // a landing never interrupts a real gesture
-    if (kind === "land" && this.gesture) return;
+    if (kind === "land" && this.gesture) return false;
     this.gesture = { kind, t: 0, seq, burst: false, dir: Math.random() < 0.5 ? 1 : -1 };
     this.idle = null;
+    // the entrance pop drives the scale itself, so the slow fade-in must not fight it
+    if (kind === "popIn") {
+      this.visible = 1;
+      this.link.popLanded = false;
+    }
+    return true;
   }
 
   private startIdle(directive: CorverdeDirective, animate: boolean) {
@@ -697,12 +885,12 @@ export class CorverdeAnimator {
       };
       pool = sky[directive.atmosphere];
     } else {
-      pool = ["doubleBlink", "lookAround", "tilt", "chase", "doze", "wave"];
+      pool = ["doubleBlink", "lookAround", "tilt", "chase", "doze", "wave", "tinyBounce"];
       if (perched) pool.push("swingFeet", "swingFeet");
       else pool.push("closer", "spin", "upsideDown", "chase");
     }
     // close up, only calm variations: spins and flips are kept for the visitor's taps
-    if (directive.closeUp) pool = ["doubleBlink", "lookAround", "tilt"];
+    if (directive.closeUp) pool = ["doubleBlink", "lookAround", "tilt", "tinyBounce"];
     if (directive.expression === "sleepy") pool = ["doze", "doubleBlink"];
     const kind = pick(pool);
     // rare ones stay rare
@@ -797,7 +985,8 @@ export class CorverdeAnimator {
     this.radiusPx = r;
 
     const onScreen = depth > 0 && x > -r && x < size.width + r && y > -r && y < size.height + r;
-    const reachable = onScreen && shown > 0.6 && !directive.reading && !this.target.hidden;
+    const reachable =
+      onScreen && shown > 0.6 && !directive.reading && !this.target.hidden && !directive.introLock;
     link.reachable = reachable;
 
     const dom = this.dom;
@@ -876,6 +1065,7 @@ export class CorverdeAnimator {
 }
 
 const NO_SHIFT: [number, number] = [0, 0];
+const WARM_FRAMES = 60;
 
 /** What was last written to the DOM; NaN / null force the next write. */
 const freshDom = () => ({

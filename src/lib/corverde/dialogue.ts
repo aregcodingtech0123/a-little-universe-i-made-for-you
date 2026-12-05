@@ -135,6 +135,17 @@ export const DIALOGUE_TIMING = {
  * A line for `topic` that has not been said yet, or null when there is none left: within a
  * session Corverde rather stays quiet than repeats itself.
  */
+/** First catalogue line for a greeting topic (stable order for the entrance sequence). */
+export function firstGreetingLine(
+  topic: "greetingFirst" | "greetingReturn",
+  said: ReadonlySet<string>,
+): DialogueLine | null {
+  for (const l of CORVERDE_LINES) {
+    if (l.topic === topic && !said.has(l.id) && !saidText(l, said)) return l;
+  }
+  return null;
+}
+
 export function pickLine(
   topic: DialogueTopic,
   said: ReadonlySet<string>,

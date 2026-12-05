@@ -8,10 +8,16 @@ export type Gesture =
   // reactions to a click / tap / key press
   | "wave"
   | "bounce"
+  | "wobble"
+  | "happyJump"
+  | "curiousLook"
+  | "heartEyes"
   | "spin"
   | "eyesSmile"
   | "sparkle"
   | "heartLight"
+  // the first-visit entrance
+  | "popIn"
   // discoveries and moments
   | "hop"
   | "excitedSpin"
@@ -29,11 +35,16 @@ export type Gesture =
  */
 export const GESTURE_TIME: Record<Gesture | "land", number> = {
   wave: 1.4,
-  bounce: 0.75,
+  bounce: 0.85,
+  wobble: 1.1,
+  happyJump: 0.75,
+  curiousLook: 1.35,
+  heartEyes: 2.1,
   spin: 0.95,
   eyesSmile: 1.5,
   sparkle: 0.7,
   heartLight: 1.8,
+  popIn: 1.05,
   hop: 0.55,
   excitedSpin: 1.15,
   celebrate: 2.6,
@@ -44,10 +55,10 @@ export const GESTURE_TIME: Record<Gesture | "land", number> = {
   land: 0.4,
 };
 
-/** The reactions a click, tap or key press picks from, never the same twice in a row. */
-export const POKE_REACTIONS: readonly Gesture[] = ["wave", "bounce", "spin", "eyesSmile", "sparkle", "heartLight"];
-/** Under reduced motion only reactions that stay in place remain. */
-export const STILL_REACTIONS: readonly Gesture[] = ["eyesSmile", "heartLight"];
+/** @deprecated Use `pickSlimeReaction` from `slimeReactions.ts`. */
+export const POKE_REACTIONS: readonly Gesture[] = ["bounce", "wobble", "happyJump", "curiousLook", "heartEyes"];
+/** @deprecated Use `pickSlimeReaction` with reduced motion. */
+export const STILL_REACTIONS: readonly Gesture[] = ["curiousLook", "heartEyes"];
 
 export interface Cue {
   gesture: Gesture;
@@ -70,6 +81,10 @@ export interface CorverdeDirective {
   warmth: number;
   /** The camera is at (or flying to) Corverde: bigger hit target, only calm idle variations. */
   closeUp: boolean;
+  /** First-visit choreography owns motion and pointer hit testing until it finishes. */
+  introLock?: boolean;
+  /** Intro greeting: hold heart eyes until the first dialogue bubble is dismissed (see `holdIntroHeartEyes`). */
+  holdIntroHeartEyes?: boolean;
 }
 
 export interface CorverdeMessage {
@@ -100,6 +115,10 @@ export interface CorverdeLink {
   speechActive: boolean;
   /** Smallest hit target in px: 30 for a mouse, 44 on coarse pointers. Set by the DOM layer. */
   minHit: number;
+  /** The entrance pop has finished (set by the animator, so speech never starts mid-pop). */
+  popLanded: boolean;
+  /** No spot flight in progress (used to sequence approach / return). */
+  flightIdle: boolean;
 }
 
 export const createLink = (): CorverdeLink => ({
@@ -111,4 +130,6 @@ export const createLink = (): CorverdeLink => ({
   reachable: false,
   speechActive: false,
   minHit: 30,
+  popLanded: false,
+  flightIdle: true,
 });

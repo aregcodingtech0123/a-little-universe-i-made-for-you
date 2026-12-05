@@ -1,6 +1,7 @@
 import { Matrix4, Vector3 } from "three";
 import type { HotspotId } from "@/lib/hotspots";
 import { ROOM, WINDOW } from "@/components/scene/room/dimensions";
+import { COMPUTER_HIT_BOX, COMPUTER_TABLE } from "@/lib/computer/placement";
 
 /** Matches `frame.tsx` `GLASS_Z` (not imported to keep this module server-testable). */
 const GLASS_Z = ROOM.backZ - ROOM.wall / 2;
@@ -128,6 +129,8 @@ function groupForHotspot(id: HotspotId): { position: Vec3Tuple; rotationY: numbe
       return { position: NIGHTSTAND_GROUP, rotationY: 0 };
     case "desk":
       return { position: DESK_GROUP, rotationY: 0 };
+    case "computer":
+      return { position: [COMPUTER_TABLE.x, 0, COMPUTER_TABLE.z], rotationY: 0 };
     case "bookshelf":
       return { position: BOOKSHELF_GROUP, rotationY: BOOKSHELF_ROTATION_Y };
   }
@@ -143,6 +146,8 @@ export function worldAabbForHomeHotspot(id: HotspotId): AxisAlignedBounds {
     local = aabbFromLocalHitBox(DESK_CONSERVATIVE_LOCAL);
   } else if (id === "bookshelf") {
     local = aabbFromLocalHitBox(BOOKSHELF_CONSERVATIVE_LOCAL);
+  } else if (id === "computer") {
+    local = aabbFromLocalHitBox(COMPUTER_HIT_BOX);
   } else {
     local = aabbFromLocalHitBox(localHitBox(id));
   }

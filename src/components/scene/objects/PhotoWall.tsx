@@ -2,7 +2,7 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { CatmullRomCurve3, MathUtils, PerspectiveCamera, PointLight, Quaternion, Vector3 } from "three";
+import { CatmullRomCurve3, Color, MathUtils, MeshBasicMaterial, PerspectiveCamera, PointLight, Quaternion, Vector3 } from "three";
 import { palette } from "@/lib/palette";
 import { photoRect } from "@/lib/photoLayout";
 import { PHOTOS, type PhotoId } from "@/lib/photoWall";
@@ -12,6 +12,7 @@ import { localHitBox, PHOTO_WALL_GROUP } from "@/lib/hitVolumes/overview";
 import { HitArea } from "../Interactive";
 import { Polaroid, type PolaroidHandle } from "../photos/Polaroid";
 import { createContactShadowTexture } from "../photos/photoTexture";
+import { tintBulb, useLightLevel } from "../useLightLevel";
 import { usePhotoController, type PhotoInteraction } from "../photos/motion";
 
 const CENTER: [number, number] = [PHOTO_WALL_GROUP[0], PHOTO_WALL_GROUP[1]];
@@ -130,8 +131,18 @@ export function PhotoWall({ animate, focused, photos }: PhotoWallProps) {
   );
 }
 
+const FAIRY_INTENSITY = 1.3;
+const FAIRY_BULB = new Color("#ffd49a");
+
 function FairyLights({ animate }: { animate: boolean }) {
   const light = useRef<PointLight>(null);
+  // all bulbs share one material, so a switch is one colour write
+  const bulbMaterial = useMemo(() => new MeshBasicMaterial({ color: FAIRY_BULB, toneMapped: false }), []);
+  useEffect(() => () => bulbMaterial.dispose(), [bulbMaterial]);
+  const level = useLightLevel("fairy", animate, (l) => {
+    tintBulb(bulbMaterial, FAIRY_BULB, l);
+    if (light.current) light.current.intensity = FAIRY_INTENSITY * l;
+  });
   const { curve, bulbs } = useMemo(() => {
     const pts: Vector3[] = [];
     for (let i = 0; i <= 12; i++) {
@@ -147,7 +158,7 @@ function FairyLights({ animate }: { animate: boolean }) {
 
   useFrame(({ clock }) => {
     if (!animate || !light.current) return;
-    light.current.intensity = 1.3 + Math.sin(clock.elapsedTime * 1.3) * 0.12;
+    light.current.intensity = (FAIRY_INTENSITY + Math.sin(clock.elapsedTime * 1.3) * 0.12) * level.current;
   });
 
   return (
@@ -157,9 +168,8 @@ function FairyLights({ animate }: { animate: boolean }) {
         <meshStandardMaterial color="#2a2a2a" roughness={0.8} />
       </mesh>
       {bulbs.map((p, i) => (
-        <mesh key={i} position={[p.x, p.y - 0.012, p.z + 0.004]} userData={{ noGlow: true }}>
+        <mesh key={i} position={[p.x, p.y - 0.012, p.z + 0.004]} material={bulbMaterial} userData={{ noGlow: true }}>
           <sphereGeometry args={[0.012, 10, 8]} />
-          <meshBasicMaterial color="#ffd49a" toneMapped={false} />
         </mesh>
       ))}
       <pointLight ref={light} position={[0, 0.35, 0.35]} color={palette.lampGlow} intensity={1.3} distance={2.6} decay={2} />

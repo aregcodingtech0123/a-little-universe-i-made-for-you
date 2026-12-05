@@ -3,12 +3,9 @@ import {
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
-  CapsuleGeometry,
   CircleGeometry,
   Color,
-  DoubleSide,
-  ExtrudeGeometry,
-  MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   PointsMaterial,
   Shape,
@@ -16,93 +13,77 @@ import {
   SphereGeometry,
   SpriteMaterial,
   SRGBColorSpace,
-  TorusGeometry,
   type Material,
   type Texture,
 } from "three";
+import { buildCorverdeBodyGeometry } from "./bodyGeometry";
+import { buildMouthOGeometry, buildSmileMouthGeometry } from "./mouthGeometry";
 
 /**
- * Corverde's look, built once from primitives (no model downloads), like the rest of the
- * room. Sizes are in metres for a body 9 cm wide; the animator scales the whole figure.
+ * Corverde as a small emerald meteor slime: procedural lofted body, sized for ~9 cm width.
  */
 
 export const BODY = {
   width: 0.09,
-  /** Half the body's height: a perched Corverde's centre is this far above the surface. */
-  halfHeight: 0.041,
-  /** Front of the face (z): the flat front cap of the extruded body. */
-  face: 0.0231,
+  /** Centre to resting contact. */
+  halfHeight: 0.049,
+  /** Front of the slime along +Z (model space). */
+  face: 0.038,
 } as const;
 
+/** Z offset from an eye group's origin to the front of the sclera dome. */
+export const EYE_FRONT_Z = 0.0082;
+/** Iris and pupil sit just above the sclera surface (prevents burying discs inside the sphere). */
+export const EYE_IRIS_Z = EYE_FRONT_Z + 0.0012;
+export const EYE_PUPIL_Z = EYE_IRIS_Z + 0.0006;
+export const EYE_SHINE_Z = EYE_PUPIL_Z + 0.0008;
+/** Heart eyes sit in front of the pupil layer and below the shine. */
+export const EYE_HEART_Z = EYE_PUPIL_Z + 0.0004;
+
 export const COLORS = {
-  emerald: new Color("#14975f"),
-  emeraldDeep: new Color("#0b5236"),
-  sage: new Color("#b4e3a2"),
-  glow: new Color("#b9f28c"),
+  emerald: new Color("#16865A"),
+  emeraldDeep: new Color("#123C2D"),
+  sage: new Color("#A3B99A"),
+  highlight: new Color("#65C995"),
+  glow: new Color("#65C995"),
   glowWarm: new Color("#ffd98a"),
-  eye: new Color("#0b1712"),
+  sclera: new Color("#ffffff"),
+  iris: new Color("#65D878"),
+  /** Heart eyes: close to the 💚 emoji, clearly lighter and more vivid than the emerald body. */
+  heartEye: new Color("#43E65C"),
+  pupil: new Color("#0a1410"),
   blush: new Color("#ff8e8a"),
   wing: new Color("#c9ffc4"),
+  eye: new Color("#0a1410"),
+  /** Mouth stroke: darker emerald, not black or pink. */
+  mouth: new Color("#0c3a2b"),
 } as const;
 
 export const PARTICLE_COUNT = 28;
+export const EYE_R = 0.0084;
+/** Heart-eye width (m) at full morph; the sclera is ~19 mm wide, so white stays around the heart. */
+export const HEART_EYE_WIDTH = 0.0106;
 
-/** Eye radius: big, glossy eyes carry most of the expression. */
-export const EYE_R = 0.0098;
+export { buildCorverdeBodyGeometry } from "./bodyGeometry";
 
-/** Rounded, slightly asymmetrical heart (the right lobe a little fuller), point down. */
-export function heartShape(): Shape {
+/** Small heart for iris morph (pointing up in local space). */
+export function miniHeartShape(): Shape {
   const s = new Shape();
-  s.moveTo(0, 0.72);
-  s.bezierCurveTo(0.08, 0.74, 0.24, 1.0, 0.58, 1.0);
-  s.bezierCurveTo(0.98, 1.0, 1.1, 0.66, 1.03, 0.36);
-  s.bezierCurveTo(0.94, -0.02, 0.46, -0.48, 0.1, -0.78);
-  s.quadraticCurveTo(0, -0.86, -0.1, -0.78);
-  s.bezierCurveTo(-0.44, -0.48, -0.9, -0.04, -0.99, 0.34);
-  s.bezierCurveTo(-1.05, 0.64, -0.94, 0.97, -0.56, 0.97);
-  s.bezierCurveTo(-0.22, 0.97, -0.08, 0.74, 0, 0.72);
+  s.moveTo(0, 0.35);
+  s.bezierCurveTo(0.06, 0.36, 0.18, 0.52, 0.42, 0.52);
+  s.bezierCurveTo(0.72, 0.52, 0.8, 0.28, 0.76, 0.06);
+  s.bezierCurveTo(0.7, -0.2, 0.38, -0.5, 0.12, -0.62);
+  s.quadraticCurveTo(0, -0.68, -0.12, -0.62);
+  s.bezierCurveTo(-0.38, -0.5, -0.7, -0.18, -0.76, 0.04);
+  s.bezierCurveTo(-0.8, 0.26, -0.72, 0.48, -0.42, 0.48);
+  s.bezierCurveTo(-0.18, 0.48, -0.06, 0.36, 0, 0.35);
   return s;
 }
 
-/** The puffy body, with a soft sage highlight on its upper left baked into vertex colours. */
-function bodyGeometry(): BufferGeometry {
-  const geo = new ExtrudeGeometry(heartShape(), {
-    depth: 0.42,
-    bevelEnabled: true,
-    bevelThickness: 0.42,
-    bevelSize: 0.26,
-    bevelSegments: 10,
-    curveSegments: 30,
-  });
-  geo.center();
-  geo.computeBoundingBox();
-  const box = geo.boundingBox!;
-  const k = BODY.width / (box.max.x - box.min.x);
-  geo.scale(k, k, k * 1.05);
-  geo.computeVertexNormals();
-
-  const pos = geo.getAttribute("position");
-  const colors = new Float32Array(pos.count * 3);
-  const c = new Color();
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) / BODY.width;
-    const y = pos.getY(i) / BODY.width;
-    const z = pos.getZ(i) / BODY.width;
-    const light = smoothstep(0.05, 0.55, -x * 0.55 + y * 0.75 + z * 0.9);
-    const shade = smoothstep(0.1, -0.5, y);
-    c.copy(COLORS.emerald).lerp(COLORS.sage, light * 0.55).lerp(COLORS.emeraldDeep, shade * 0.6);
-    colors.set([c.r, c.g, c.b], i * 3);
-  }
-  geo.setAttribute("color", new BufferAttribute(colors, 3));
-  return geo;
+function slimeBodyGeometry(): BufferGeometry {
+  return buildCorverdeBodyGeometry();
 }
 
-const smoothstep = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-
-/** A soft round dot, used for the glow, the particles and the heart-shaped light. */
 function dotTexture(): Texture {
   const size = 64;
   const canvas = document.createElement("canvas");
@@ -120,79 +101,137 @@ function dotTexture(): Texture {
   return tex;
 }
 
+/** Hemisphere cap for the sclera (faces +Z). */
+function scleraGeometry(): BufferGeometry {
+  const geo = new SphereGeometry(EYE_R, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.46);
+  geo.scale(1.02, 0.94, 0.78);
+  return geo;
+}
+
 export function createCorverdeResources() {
   const dot = dotTexture();
-
-  const heart = heartShape();
-  const heartLight = new ShapeGeometry(heart, 16);
-  heartLight.center();
-  heartLight.scale(0.012, 0.012, 1);
+  const heart = new ShapeGeometry(miniHeartShape(), 14);
+  heart.center();
+  heart.scale(0.0045, 0.0045, 1);
+  // Heart eyes: unit width, so the animator's mesh scale is the width in metres.
+  const eyeHeart = new ShapeGeometry(miniHeartShape(), 20);
+  eyeHeart.center();
+  eyeHeart.computeBoundingBox();
+  const eyeHeartWidth = eyeHeart.boundingBox!.max.x - eyeHeart.boundingBox!.min.x;
+  eyeHeart.scale(1 / eyeHeartWidth, 1 / eyeHeartWidth, 1);
 
   const geometries = {
-    body: bodyGeometry(),
-    eye: new SphereGeometry(EYE_R, 24, 16),
-    // the top half of a sphere: rotated forward it closes the eye
-    lid: new SphereGeometry(EYE_R * 1.1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-    shine: new SphereGeometry(EYE_R * 0.3, 10, 8),
-    shineSmall: new SphereGeometry(EYE_R * 0.15, 8, 6),
-    smile: new TorusGeometry(0.0072, 0.0014, 8, 24, Math.PI),
-    mouthO: new TorusGeometry(0.0034, 0.0013, 8, 18),
-    blush: new CircleGeometry(0.0056, 18),
-    arm: new CapsuleGeometry(0.0042, 0.011, 4, 8),
-    leg: new CapsuleGeometry(0.0046, 0.009, 4, 8),
-    wing: new CircleGeometry(0.019, 22),
-    heartLight,
+    body: slimeBodyGeometry(),
+    bumpA: new SphereGeometry(0.001, 4, 4),
+    bumpB: new SphereGeometry(0.001, 4, 4),
+    sclera: scleraGeometry(),
+    iris: new CircleGeometry(EYE_R * 0.56, 24),
+    pupil: new CircleGeometry(EYE_R * 0.3, 20),
+    irisHeart: eyeHeart,
+    lid: new SphereGeometry(EYE_R * 1.08, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    shine: new SphereGeometry(EYE_R * 0.2, 8, 6),
+    shineSmall: new SphereGeometry(EYE_R * 0.11, 6, 4),
+    smile: buildSmileMouthGeometry(),
+    mouthO: buildMouthOGeometry(),
+    blush: new CircleGeometry(0.005, 12),
+    arm: new SphereGeometry(0.001, 4, 4),
+    leg: new SphereGeometry(0.001, 4, 4),
+    wing: new CircleGeometry(0.001, 4),
+    heartLight: heart,
     particles: new BufferGeometry(),
   };
   geometries.particles.setAttribute("position", new BufferAttribute(new Float32Array(PARTICLE_COUNT * 3), 3));
   geometries.particles.setAttribute("color", new BufferAttribute(new Float32Array(PARTICLE_COUNT * 3), 3));
 
   const materials = {
-    body: new MeshStandardMaterial({
+    body: new MeshPhysicalMaterial({
       vertexColors: true,
-      roughness: 0.42,
+      roughness: 0.31,
       metalness: 0,
-      emissive: COLORS.emerald.clone(),
-      emissiveIntensity: 0.22,
-    }),
-    limb: new MeshStandardMaterial({
-      color: COLORS.emerald.clone().lerp(COLORS.emeraldDeep, 0.25),
-      roughness: 0.5,
-      emissive: COLORS.emerald.clone(),
-      emissiveIntensity: 0.18,
-    }),
-    eye: new MeshStandardMaterial({ color: COLORS.eye, roughness: 0.12, metalness: 0.1 }),
-    shine: new MeshBasicMaterial({ color: "#ffffff" }),
-    mouth: new MeshBasicMaterial({ color: COLORS.eye }),
-    blush: new MeshBasicMaterial({ color: COLORS.blush, transparent: true, opacity: 0, depthWrite: false }),
-    // faintly luminous, like a firefly's: they add light rather than cover what is behind
-    wing: new MeshBasicMaterial({
-      color: COLORS.wing,
       transparent: true,
-      opacity: 0.3,
-      side: DoubleSide,
-      blending: AdditiveBlending,
+      opacity: 0.93,
+      transmission: 0.13,
+      thickness: 0.4,
+      attenuationColor: COLORS.emeraldDeep.clone(),
+      attenuationDistance: 0.4,
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.3,
+      emissive: COLORS.emerald.clone(),
+      emissiveIntensity: 0.07,
+      ior: 1.33,
+    }),
+    bump: new MeshStandardMaterial({ visible: false }),
+    limb: new MeshStandardMaterial({ visible: false }),
+    sclera: new MeshStandardMaterial({
+      color: COLORS.sclera,
+      roughness: 0.38,
+      metalness: 0,
+      emissive: new Color("#ffffff"),
+      emissiveIntensity: 0.3,
+    }),
+    iris: new MeshStandardMaterial({
+      color: COLORS.iris,
+      roughness: 0.26,
+      metalness: 0,
+      emissive: COLORS.iris,
+      emissiveIntensity: 0.04,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+    pupil: new MeshStandardMaterial({
+      color: COLORS.pupil,
+      roughness: 0.2,
+      metalness: 0.05,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
+    }),
+    irisHeart: new MeshStandardMaterial({
+      color: COLORS.heartEye,
+      roughness: 0.3,
+      metalness: 0,
+      emissive: COLORS.heartEye,
+      emissiveIntensity: 0.55,
+      toneMapped: false,
+      depthWrite: true,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
+    }),
+    eye: new MeshStandardMaterial({ color: COLORS.pupil, roughness: 0.12 }),
+    shine: new MeshStandardMaterial({
+      color: "#ffffff",
+      emissive: "#ffffff",
+      emissiveIntensity: 0.35,
+      transparent: true,
+      opacity: 0.95,
       depthWrite: false,
     }),
+    mouth: new MeshStandardMaterial({
+      color: COLORS.mouth,
+      roughness: 0.42,
+      metalness: 0.02,
+      emissive: COLORS.emeraldDeep.clone(),
+      emissiveIntensity: 0.06,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+    blush: new MeshStandardMaterial({ color: COLORS.blush, transparent: true, opacity: 0, depthWrite: false }),
+    wing: new MeshStandardMaterial({ visible: false }),
     glow: new SpriteMaterial({
       map: dot,
       color: COLORS.glow.clone(),
       transparent: true,
-      opacity: 0.4,
+      opacity: 0.32,
       blending: AdditiveBlending,
       depthWrite: false,
     }),
-    heartLight: new MeshBasicMaterial({
-      color: COLORS.glowWarm.clone(),
-      transparent: true,
-      opacity: 0,
-      blending: AdditiveBlending,
-      depthWrite: false,
-      side: DoubleSide,
-    }),
+    heartLight: new MeshStandardMaterial({ visible: false }),
     particles: new PointsMaterial({
       map: dot,
-      size: 0.012,
+      size: 0.01,
       vertexColors: true,
       transparent: true,
       blending: AdditiveBlending,

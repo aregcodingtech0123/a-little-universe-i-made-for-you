@@ -1,0 +1,128 @@
+/* ---------- settings beside the title ---------- */
+.settings {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 2px;
+  font-style: normal;
+}
+
+.toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(239, 227, 203, 0.16);
+  background: rgba(16, 24, 41, 0.45);
+  color: #ffd08a;
+  cursor: pointer;
+  opacity: 0.8;
+  transition:
+    opacity 0.25s ease,
+    background 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.toggle svg {
+  fill: rgba(255, 210, 140, 0.35);
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px rgba(255, 194, 122, 0.6));
+}
+
+.toggle[data-off="true"] {
+  color: rgba(239, 227, 203, 0.55);
+}
+
+.toggle[data-off="true"] svg {
+  fill: none;
+  filter: none;
+}
+
+.toggle:hover,
+.toggle[aria-expanded="true"] {
+  opacity: 1;
+  background: rgba(31, 91, 72, 0.6);
+  border-color: rgba(154, 174, 140, 0.5);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 3px;
+  opacity: 1;
+}
+
+.menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  left: -8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 190px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(16, 24, 41, 0.9);
+  border: 1px solid rgba(239, 227, 203, 0.16);
+  box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.85rem;
+  pointer-events: auto;
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  color: var(--cream);
+  cursor: pointer;
+}
+
+.option:hover {
+  background: rgba(239, 227, 203, 0.07);
+}
+
+.option[data-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.option input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #c98a2e;
+  cursor: inherit;
+}
+
+.option input:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+.master {
+  margin-bottom: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(239, 227, 203, 0.12);
+  border-radius: 9px 9px 0 0;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle {
+    transition: none;
+  }
+}

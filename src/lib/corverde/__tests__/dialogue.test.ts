@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CORVERDE_LINES, DIALOGUE_TIMING, pickLine, type DialogueTopic } from "../dialogue";
+import { CORVERDE_LINES, DIALOGUE_TIMING, firstGreetingLine, pickLine, type DialogueTopic } from "../dialogue";
 
 const CLOSE_UP_TOPICS: DialogueTopic[] = [
   "closeUp.enter",
@@ -9,6 +9,12 @@ const CLOSE_UP_TOPICS: DialogueTopic[] = [
   "closeUp.somersault",
   "closeUp.leave",
 ];
+
+describe("greeting catalogue", () => {
+  it("uses the first greetingFirst line for the entrance", () => {
+    expect(firstGreetingLine("greetingFirst", new Set())?.text).toBe("Oh, you're here!");
+  });
+});
 
 describe("close-up dialogue catalogue", () => {
   it("contains exactly the approved lines", () => {

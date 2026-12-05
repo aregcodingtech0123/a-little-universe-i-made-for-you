@@ -9,8 +9,12 @@ interface DrawerControlsProps {
   touch: boolean;
   /** The hotspot's own description, shown while the drawer is shut. */
   description: string;
+  musicboxOpen: boolean;
+  musicboxNote: string;
+  onMusicboxToggle: () => void;
   onUp: () => void;
   actionRef: Ref<HTMLButtonElement>;
+  musicboxRef: Ref<HTMLButtonElement>;
 }
 
 /**
@@ -18,10 +22,41 @@ interface DrawerControlsProps {
  * level. It is the keyboard / screen-reader / thumb alternative to clicking the 3D drawer and
  * the envelope, and it stays the same element across the two levels, so focus stays on it.
  */
-export function DrawerControls({ stage, ready, touch, description, onUp, actionRef }: DrawerControlsProps) {
+export function DrawerControls({
+  stage,
+  ready,
+  touch,
+  description,
+  musicboxOpen,
+  musicboxNote,
+  onMusicboxToggle,
+  onUp,
+  actionRef,
+  musicboxRef,
+}: DrawerControlsProps) {
+  const showMusicBox = stage <= 1;
   return (
     <div>
-      <p className={styles.copy}>{stage === 0 ? description : "A small envelope waits inside, sealed in green wax."}</p>
+      <p className={styles.copy}>
+        {musicboxOpen
+          ? musicboxNote
+          : stage === 0
+            ? description
+            : "A small envelope waits inside, sealed in green wax."}
+      </p>
+      {showMusicBox && (
+        <button
+          ref={musicboxRef}
+          type="button"
+          className={styles.action}
+          aria-pressed={musicboxOpen}
+          aria-label="Music box"
+          aria-disabled={!ready}
+          onClick={onMusicboxToggle}
+        >
+          Music box
+        </button>
+      )}
       <button
         ref={actionRef}
         type="button"
@@ -32,7 +67,11 @@ export function DrawerControls({ stage, ready, touch, description, onUp, actionR
       >
         {stage === 0 ? "Open the drawer" : "Take out the envelope"}
       </button>
-      {stage === 0 && <p className={styles.hint}>{touch ? "Or tap the drawer itself." : "Or click the drawer itself."}</p>}
+      {stage === 0 && !musicboxOpen && (
+        <p className={styles.hint}>
+          {touch ? "Or tap the drawer or music box on the nightstand." : "Or click the drawer or music box on the nightstand."}
+        </p>
+      )}
     </div>
   );
 }

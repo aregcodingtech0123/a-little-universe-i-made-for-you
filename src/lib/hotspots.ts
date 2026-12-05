@@ -1,6 +1,8 @@
+import { computerScreenCenter, COMPUTER_SCREEN } from "./computer/placement";
+
 export type Vec3 = readonly [number, number, number];
 
-export type HotspotId = "desk" | "bookshelf" | "window" | "photos" | "drawer";
+export type HotspotId = "desk" | "bookshelf" | "window" | "photos" | "drawer" | "computer";
 
 /**
  * A camera view is described by *what* to frame rather than a hard-coded
@@ -128,8 +130,30 @@ export const HOTSPOTS: Record<HotspotId, Hotspot> = {
       portrait: { fitWidth: 0.8 },
     },
   },
+  computer: {
+    id: "computer",
+    label: "Computer",
+    eyebrow: "A little place",
+    description:
+      "A small retro computer on a side table by the window. Its screen is glowing, as if it were waiting for you.",
+    // Close enough that the monitor's glass fills the free area; the DOM window lies exactly over
+    // it (see lib/computer/windowLayout.ts), so the two are framed together.
+    view: {
+      target: computerScreenCenter(),
+      direction: [0, 0.02, 1],
+      fitWidth: 0.42,
+      fitHeight: 0.3,
+      // On a phone the glass takes nearly the whole width (the window is the screen).
+      portrait: { fitWidth: COMPUTER_SCREEN.width / 0.935, fitHeight: 0.25 },
+    },
+  },
 };
 
+/**
+ * The hotspots the Phase 3 home-overview guards and baselines cover. Keep these five exactly as
+ * they are: the camera, visibility and mobile tests iterate this list. The computer is reached
+ * from the overview too, through `CHIP_ORDER` and its own tests.
+ */
 export const HOTSPOT_ORDER: HotspotId[] = [
   "desk",
   "window",
@@ -137,3 +161,6 @@ export const HOTSPOT_ORDER: HotspotId[] = [
   "drawer",
   "bookshelf",
 ];
+
+/** The navigation chips on the overview: every hotspot, in reading order. */
+export const CHIP_ORDER: HotspotId[] = [...HOTSPOT_ORDER, "computer"];

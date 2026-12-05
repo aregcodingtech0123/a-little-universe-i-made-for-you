@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CELESTIAL_DOME_MESSAGE_ID } from "@/lib/celestialDomeMessage";
 import { DEFAULT_WINDOW_ATMOSPHERE, type WindowAtmosphereId } from "@/lib/windowAtmospheres";
 import { initialNavState, navReducer, type NavAction, type NavState } from "@/lib/navigation";
 
@@ -7,6 +8,7 @@ const AT_REST: NavState = { ...initialNavState, moving: false };
 const run = (start: NavState, ...actions: NavAction[]) => actions.reduce(navReducer, start);
 
 const atWindow = (start: NavState = AT_REST) => run(start, { type: "select", id: "window" }, { type: "arrive", at: "window" });
+const atDesk = (start: NavState = AT_REST) => run(start, { type: "select", id: "desk" }, { type: "arrive", at: "desk" });
 
 const leaveWindow = (start: NavState) =>
   run(start, { type: "back" }, { type: "arrive", at: null });
@@ -17,6 +19,32 @@ describe("initialNavState", () => {
   it("defaults window atmosphere to Snowy Night", () => {
     expect(initialNavState.window.atmosphere).toBe(DEFAULT_WINDOW_ATMOSPHERE);
     expect(initialNavState.window.atmosphere).toBe("snowy");
+  });
+});
+
+describe("navReducer: celestial dome on desk", () => {
+  it("starts dome focus from home without changing selected", () => {
+    let s = run(AT_REST, { type: "focusDome" });
+    expect(s.selected).toBeNull();
+    expect(s.desk.domeFocus).toBe("entering");
+
+    s = run(s, { type: "domeFocusArrived" });
+    expect(s.desk.domeFocus).toBe("active");
+    expect(s.desk.domeMessage).toBe(CELESTIAL_DOME_MESSAGE_ID);
+  });
+
+  it("returns to the desk hotspot after leaving dome focus", () => {
+    let s = run(atDesk(), { type: "focusDome" }, { type: "domeFocusArrived" });
+    expect(s.selected).toBe("desk");
+
+    s = run(s, { type: "back" });
+    expect(s.desk.domeFocus).toBe("leaving");
+    expect(s.desk.domeMessage).toBeNull();
+    expect(s.selected).toBe("desk");
+
+    s = run(s, { type: "domeFocusLeft" });
+    expect(s.desk.domeFocus).toBe("off");
+    expect(s.selected).toBe("desk");
   });
 });
 

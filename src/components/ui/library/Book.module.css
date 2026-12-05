@@ -110,7 +110,7 @@
   color: var(--sage);
 }
 
-/* ---------- The Little Things ---------- */
+/* ---------- observation pages (shared layout) ---------- */
 .observation {
   margin: auto;
   max-width: 17em;
@@ -145,7 +145,7 @@
   font-style: italic;
 }
 
-/* ---------- Little Moments: a scrapbook ---------- */
+/* ---------- Moments to Remember: a scrapbook ---------- */
 .face[data-kind="memories"]::before {
   content: "";
   position: absolute;

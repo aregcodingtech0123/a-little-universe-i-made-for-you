@@ -101,6 +101,12 @@ or block navigation. Responsibilities are split:
   order while Corverde is off screen or a page is open. The heart beside the title hides Corverde or its
   speech bubbles (stored in `localStorage`). Under reduced motion there is no flight, trail, spin or idle
   movement; it blinks, glows gently and changes expression.
+- *First-visit entrance* (`lib/corverde/introEntrance.ts`, `useCorverde.ts`): on a browser session's first
+  visit Corverde waits unseen at its home spot (`intro.hide`). Once the opening camera push-in has finished
+  it pauses about 1.3 s, then pops into view (the animator's `popIn` gesture: overshoot, hop, squash and
+  stretch, about 1 s) and, only after it has landed, says its existing first-greeting line. The flag lives in
+  `sessionStorage` (`corverde.entrance`) and is set when the sequence starts, so it never replays on hotspot
+  navigation. Reduced motion: a shorter pause and a plain scale-in, no pop.
 
 **Corverde close-up.** From the room overview only, tapping (or Enter / Space on) Corverde starts a temporary
 interaction that is *separate from navigation*: `selected` never changes, so the room's destination is never

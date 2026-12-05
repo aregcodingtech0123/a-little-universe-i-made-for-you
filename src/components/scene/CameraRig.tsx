@@ -3,7 +3,14 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { MathUtils, PerspectiveCamera, Vector2, Vector3 } from "three";
-import { closeUpDuration, CORVERDE_VIEW } from "@/lib/corverde/closeUp";
+import type { SpotKey } from "@/lib/corverde/anchors";
+import { closeUpDuration, corverdeViewForSpot } from "@/lib/corverde/closeUp";
+import {
+  celestialDomeCameraView,
+  domeFocusDuration,
+  rigDomeFocus,
+  type DomeFocusPhase,
+} from "@/lib/celestialDomeFocus";
 import { HOME_VIEW, HOTSPOTS, type HotspotId } from "@/lib/hotspots";
 import { isPhonePortrait } from "@/lib/viewportTier";
 import { resolvePose, type Pose } from "./cameraPose";
@@ -36,17 +43,19 @@ interface CameraRigProps {
   parallax: boolean;
   /** Reports which destination was reached, so a stale arrival can be ignored. */
   onArrive: (destination: HotspotId | null) => void;
-  /**
-   * Corverde's close-up: the camera goes to Corverde instead of the overview. It is not a
-   * destination (navigation is untouched) and loses to one: with a destination set it is ignored.
-   */
+  /** The camera flies to Corverde's contextual close-up (navigation `destination` is preserved). */
   closeUp?: boolean;
+  /** Which spot Corverde occupies when `closeUp` is true; drives the close-up target. */
+  closeUpSpot?: SpotKey | null;
   /** Reports every finished move: `true` at Corverde, `false` anywhere else. */
   onSettle?: (closeUp: boolean) => void;
+  domeFocusPhase?: DomeFocusPhase;
+  onDomeFocusSettle?: (leg: "in" | "out") => void;
 }
 
 /** Heading while the camera is at, or flying to, Corverde. */
 const CLOSE = "corverde";
+const DOME = "celestial-dome";
 
 /** Quintic ease: starts and ends with zero velocity and acceleration. */
 const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
@@ -73,7 +82,17 @@ const clonePose = (p: Pose): Pose => ({
  * Owns the camera completely. Desktop/tablet use authored transitions only; phone portrait
  * home adds fixed-position look-around while resting on the overview (Task 4.1.2).
  */
-export function CameraRig({ destination, reducedMotion, parallax, onArrive, closeUp = false, onSettle }: CameraRigProps) {
+export function CameraRig({
+  destination,
+  reducedMotion,
+  parallax,
+  onArrive,
+  closeUp = false,
+  closeUpSpot = null,
+  onSettle,
+  domeFocusPhase = "off",
+  onDomeFocusSettle,
+}: CameraRigProps) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const { width, height } = useThree((s) => s.size);
   const gl = useThree((s) => s.gl);
@@ -86,7 +105,7 @@ export function CameraRig({ destination, reducedMotion, parallax, onArrive, clos
   const onArriveRef = useRef(onArrive);
   const onSettleRef = useRef(onSettle);
   /** Destination of the current (or last) move; undefined before the intro. */
-  const heading = useRef<HotspotId | null | typeof CLOSE | undefined>(undefined);
+  const heading = useRef<HotspotId | null | typeof CLOSE | typeof DOME | undefined>(undefined);
   /** Persisted touch exploration on phone home (Task 4.1.2). */
   const exploreOffsets = useRef<HomeExploreOffsets>({ ...HOME_EXPLORE_ZERO });
   const pointerDrag = useRef<{
@@ -98,34 +117,57 @@ export function CameraRig({ destination, reducedMotion, parallax, onArrive, clos
   } | null>(null);
   const sizeRef = useRef({ width, height });
   const closeUpRef = useRef(closeUp);
+  const closeUpSpotRef = useRef(closeUpSpot);
+  const domePhaseRef = useRef(domeFocusPhase);
+  const onDomeFocusSettleRef = useRef(onDomeFocusSettle);
 
   useLayoutEffect(() => {
     onArriveRef.current = onArrive;
     onSettleRef.current = onSettle;
+    onDomeFocusSettleRef.current = onDomeFocusSettle;
     sizeRef.current = { width, height };
     closeUpRef.current = closeUp;
+    closeUpSpotRef.current = closeUpSpot;
+    domePhaseRef.current = domeFocusPhase;
   });
 
   const homePoseWithExplore = (w: number, h: number) =>
     applyHomePhoneExploration(resolvePose(HOME_VIEW, w, h, false), exploreOffsets.current, w, h);
 
   /** A move has finished: navigation hears about destinations only, Corverde's flights have their own report. */
-  const settled = (at: HotspotId | null | typeof CLOSE | undefined) => {
-    if (at !== CLOSE) onArriveRef.current(at ?? null);
-    onSettleRef.current?.(at === CLOSE);
+  const settled = (at: HotspotId | null | typeof CLOSE | typeof DOME | undefined) => {
+    if (at === CLOSE) onSettleRef.current?.(true);
+    else if (at === DOME) onDomeFocusSettleRef.current?.("in");
+    else {
+      if (domePhaseRef.current === "leaving") onDomeFocusSettleRef.current?.("out");
+      else onArriveRef.current(at ?? null);
+      onSettleRef.current?.(false);
+    }
   };
 
   useEffect(() => {
-    // navigation always wins over the close-up
-    const atCorverde = closeUp && destination === null;
-    const view = atCorverde ? CORVERDE_VIEW : destination ? HOTSPOTS[destination].view : HOME_VIEW;
-    const toRaw = resolvePose(view, width, height, atCorverde ? "companion" : destination !== null);
-    const key = atCorverde ? CLOSE : destination;
+    // Close-up flies from wherever the camera is (overview or a hotspot), until the session ends.
+    const atCorverde = closeUp;
+    const atDome = rigDomeFocus(domeFocusPhase);
+    const view = atCorverde
+      ? corverdeViewForSpot(closeUpSpotRef.current ?? "home", width, height)
+      : atDome
+        ? celestialDomeCameraView()
+        : destination
+          ? HOTSPOTS[destination].view
+          : HOME_VIEW;
+    const toRaw = resolvePose(
+      view,
+      width,
+      height,
+      atCorverde ? "companion" : atDome ? "dome" : destination === "computer" ? "screen" : destination !== null,
+    );
+    const key = atCorverde ? CLOSE : atDome ? DOME : destination;
     const to = key === null ? homePoseWithExplore(width, height) : toRaw;
     const previous = heading.current;
     const changed = previous !== key;
     heading.current = key;
-    if (changed && key !== null) {
+    if (changed && key !== null && key !== DOME) {
       exploreOffsets.current = { ...HOME_EXPLORE_ZERO };
     }
 
@@ -157,6 +199,8 @@ export function CameraRig({ destination, reducedMotion, parallax, onArrive, clos
     const from = clonePose(pose.current);
     const distance = from.position.distanceTo(to.position);
     const highest = Math.max(from.position.y, to.position.y);
+    const legIn = atCorverde || (atDome && domeFocusPhase === "entering");
+    const legOut = previous === CLOSE || previous === DOME || (domeFocusPhase === "leaving" && !atDome);
     transition.current = {
       from,
       to,
@@ -165,14 +209,15 @@ export function CameraRig({ destination, reducedMotion, parallax, onArrive, clos
       // A gentle crane-like arc that never reaches the ceiling.
       lift: MathUtils.clamp(CAMERA_BOUNDS.maxY - highest, 0, Math.min(0.3, distance * 0.06)),
       t: 0,
-      // Corverde's flights use their own, shorter duration; every other move keeps the original formula.
       duration: atCorverde
-        ? closeUpDuration(distance, "in")
-        : previous === CLOSE
-          ? closeUpDuration(distance, "out")
-          : MathUtils.clamp(1.3 + distance * 0.16, 1.4, 2.4),
+        ? closeUpDuration(distance, legIn ? "in" : "out")
+        : atDome
+          ? domeFocusDuration(distance, legIn ? "in" : "out")
+          : previous === CLOSE || previous === DOME
+            ? closeUpDuration(distance, "out")
+            : MathUtils.clamp(1.3 + distance * 0.16, 1.4, 2.4),
     };
-  }, [destination, closeUp, reducedMotion, width, height]);
+  }, [destination, closeUp, domeFocusPhase, reducedMotion, width, height]);
 
   /** Phone portrait home: fixed-position yaw/pitch look on the canvas. */
   useEffect(() => {
@@ -185,6 +230,7 @@ export function CameraRig({ destination, reducedMotion, parallax, onArrive, clos
       return (
         heading.current === null &&
         !closeUpRef.current &&
+        !rigDomeFocus(domePhaseRef.current) &&
         !transition.current &&
         isPhonePortrait(width, height)
       );
@@ -283,7 +329,8 @@ export function CameraRig({ destination, reducedMotion, parallax, onArrive, clos
     };
     win.__phoneHomeLook = {
       setLook: (yaw, pitch) => {
-        if (heading.current !== null || closeUpRef.current || transition.current) return;
+        if (heading.current !== null || closeUpRef.current || rigDomeFocus(domePhaseRef.current) || transition.current)
+          return;
         const { width, height } = sizeRef.current;
         if (!isPhonePortrait(width, height)) return;
         exploreOffsets.current = clampHomeExploreOffsets({ yaw, pitch }, width, height);

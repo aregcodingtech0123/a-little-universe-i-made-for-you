@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import type { SpotKey } from "@/lib/corverde/anchors";
-import { DIALOGUE_TIMING, pickLine, type DialogueTopic } from "@/lib/corverde/dialogue";
+import { DIALOGUE_TIMING, firstGreetingLine, pickLine, type DialogueTopic } from "@/lib/corverde/dialogue";
 import {
   canEngage,
   CLOSE_UP_OFF,
@@ -21,13 +21,14 @@ import {
   freshReactions,
   IDLE_RETURN_MS,
   nextReaction,
+  SETTLE_MS,
   shouldTryLine,
   topicFor,
 } from "@/lib/corverde/reactions";
+import { freshSlimeReactions, pickSlimeReaction } from "@/lib/corverde/slimeReactions";
 import {
   createLink,
-  POKE_REACTIONS,
-  STILL_REACTIONS,
+  GESTURE_TIME,
   type CorverdeDirective,
   type CorverdeMessage,
   type Cue,
@@ -35,10 +36,14 @@ import {
   type Gesture,
 } from "@/lib/corverde/types";
 import {
+  ENTRANCE_LANDING_WAIT_MS,
+  ENTRANCE_REDUCED_REVEAL_MS,
+  entranceSchedule,
   initialIntroSpot,
   INTRO_ENTRANCE_KEY,
   readEntranceSeen,
-  shouldRunDeskEntrance,
+  shouldRunEntrance,
+  type IntroPhase,
 } from "@/lib/corverde/introEntrance";
 import type { HotspotId } from "@/lib/hotspots";
 import type { WindowAtmosphereId } from "@/lib/windowAtmospheres";
@@ -75,6 +80,8 @@ const BASE_EXPRESSION: Record<CorverdePlace, Expression> = {
   "drawer.open": "curious",
   "drawer.envelope": "surprised",
   "drawer.note": "shy",
+  computer: "curious",
+  "computer.screen": "happy",
 };
 
 const WINDOW_EXPRESSION: Record<WindowAtmosphereId, Expression> = {
@@ -161,22 +168,27 @@ export function useCorverde({ nav, reducedMotion }: Options) {
   const [link] = useState(createLink);
   const [settings, setSettingsState] = useState<CorverdeSettings>({ visible: true, talk: true });
   const [loaded, setLoaded] = useState(false);
-  /** Hidden behind the desk until the once-per-session entrance; otherwise normal placement. */
+  /** Unseen at its home spot until the once-per-session entrance; otherwise normal placement. */
   const [intro, setIntro] = useState<SpotKey | null>(() =>
     typeof window === "undefined"
       ? null
       : initialIntroSpot(sessionStorage.getItem(KEYS.entrance) === "1"),
   );
+  /** First-visit choreography phase; `null` when idle or before the sequence starts. */
+  const [introPhase, setIntroPhase] = useState<IntroPhase | null>(null);
   const [transient, setTransient] = useState<Expression | null>(null);
   const [sleepy, setSleepy] = useState(false);
   const [cue, setCue] = useState<Cue | null>(null);
   const [message, setMessage] = useState<CorverdeMessage | null>(null);
   // The close-up interaction: separate from navigation, which it only ever reads.
   const [closeUp, dispatchCloseUp] = useReducer(closeUpReducer, CLOSE_UP_OFF);
+  /** Spot locked when close-up starts so the camera targets where Corverde actually is. */
+  const [closeUpAnchor, setCloseUpAnchor] = useState<SpotKey | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const flying = closeUp.phase === "entering" || closeUp.phase === "leaving";
 
-  const calm = settings.visible && !reading && !moving && intro === null && !flying;
+  const introLock = introPhase !== null && introPhase !== "idle";
+  const calm = settings.visible && !reading && !moving && intro === null && !introLock && !flying;
 
   const mem = useRef({
     said: new Set<string>(),
@@ -187,12 +199,16 @@ export function useCorverde({ nav, reducedMotion }: Options) {
     lastPokeAt: -Infinity,
     lastInputAt: 0,
     lastGesture: null as Gesture | null,
+    slimeReaction: freshSlimeReactions(),
+    pokeBusyUntil: 0,
     pokes: 0,
     cueSeq: 0,
     msgSeq: 0,
     transientToken: 0,
     introStarted: false,
     introAborted: false,
+    /** Greeting phase started; return-to-wall waits for the intro dialogue bubble to clear. */
+    introGreetingAwaitingDismiss: false,
     celebration: "none" as "none" | "pending" | "done",
     // close-up session
     reaction: freshReactions(),
@@ -207,9 +223,9 @@ export function useCorverde({ nav, reducedMotion }: Options) {
   });
 
   // What timers and callbacks see "now", without re-subscribing to every change.
-  const live = useRef({ settings, reading, moving, selected, place, message, sleepy, calm, atmosphere, closeUp, intro, reducedMotion });
+  const live = useRef({ settings, reading, moving, selected, place, message, sleepy, calm, atmosphere, closeUp, intro, introPhase, reducedMotion });
   useLayoutEffect(() => {
-    live.current = { settings, reading, moving, selected, place, message, sleepy, calm, atmosphere, closeUp, intro, reducedMotion };
+    live.current = { settings, reading, moving, selected, place, message, sleepy, calm, atmosphere, closeUp, intro, introPhase, reducedMotion };
     link.speechActive = message !== null;
   });
 
@@ -333,52 +349,58 @@ export function useCorverde({ nav, reducedMotion }: Options) {
     return () => clearTimeout(t);
   }, [message]);
 
+  // Escape puts away a bubble that is up (it never competes with Back: a bubble is only ever
+  // shown in the overview, and Escape there has nothing else to do).
+  useEffect(() => {
+    if (!message) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && live.current.selected === null && live.current.closeUp.phase === "off") setMessage(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [message]);
+
   useEffect(() => {
     if (reading || moving || flying || !settings.talk || !settings.visible) setMessage(null);
   }, [reading, moving, flying, settings.talk, settings.visible]);
 
-  // ---------- first arrival (once-per-session desk entrance) ----------
+  /** After the intro greeting bubble clears, continue nudge → home (dialogue lifecycle drives heart eyes). */
   useEffect(() => {
     const m = mem.current;
-    const entranceDone = readEntranceSeen(session.get.bind(session));
-    if (entranceDone) {
-      // Entrance already played this session; drop a stale hidden spot only before choreography runs.
+    if (introPhase !== "greeting" || message !== null || !m.introGreetingAwaitingDismiss) return;
+    m.introGreetingAwaitingDismiss = false;
+
+    const sched = entranceSchedule(reducedMotion);
+    const guard = () => !m.introAborted && live.current.selected === null;
+    const step = (ms: number, fn: () => void) => later(() => guard() && fn(), ms);
+
+    setIntroPhase("returning");
+    setIntro("intro.nudge");
+    step(sched.nudgeHoldMs, () => {
+      setIntro("home");
+      let waited = 0;
+      const poll = () => {
+        if (!guard()) return;
+        if (link.flightIdle || waited >= sched.returnWaitMs) {
+          setIntro(null);
+          setIntroPhase(null);
+          return;
+        }
+        waited += 100;
+        step(100, poll);
+      };
+      poll();
+    });
+  }, [introPhase, message, reducedMotion, link, later]);
+
+  // ---------- first visit: emerge, approach, greet, nudge, return ----------
+  useEffect(() => {
+    const m = mem.current;
+    if (readEntranceSeen(session.get.bind(session))) {
       if (intro !== null && !m.introStarted) setIntro(null);
       return;
     }
-    if (!shouldRunDeskEntrance({
-      entranceSeen: false,
-      visible: settings.visible,
-      reducedMotion,
-      loaded,
-      moving,
-      selected,
-      introStarted: m.introStarted,
-    })) {
-      // Hidden or reduced motion: skip the visual entrance but still greet when appropriate.
-      if (m.introStarted || !loaded || moving || selected !== null) return;
-      if (!reducedMotion && settings.visible) return;
-      m.introStarted = true;
-      markEntranceDone();
-      if (reducedMotion && settings.visible) {
-        setIntro("intro.rise");
-        later(() => {
-          if (!m.introAborted && live.current.selected === null) setIntro(null);
-        }, 900);
-      } else setIntro(null);
-      const firstInSession = session.get(KEYS.greeted) === null;
-      if (firstInSession) {
-        session.set(KEYS.greeted, "1");
-        const visits = Number(local.get(KEYS.visits) ?? "0") || 0;
-        local.set(KEYS.visits, String(visits + 1));
-        const greeting: DialogueTopic = visits === 0 ? "greetingFirst" : "greetingReturn";
-        m.nextSpontaneousAt = performance.now() + 60_000;
-        later(() => {
-          if (!m.introAborted && live.current.selected === null) say(greeting, "greeting");
-        }, reducedMotion ? 500 : 700);
-      }
-      return;
-    }
+    if (!shouldRunEntrance({ entranceSeen: false, loaded, moving, selected, introStarted: m.introStarted })) return;
 
     m.introStarted = true;
     markEntranceDone();
@@ -386,40 +408,123 @@ export function useCorverde({ nav, reducedMotion }: Options) {
     const firstInSession = session.get(KEYS.greeted) === null;
     session.set(KEYS.greeted, "1");
     const visits = Number(local.get(KEYS.visits) ?? "0") || 0;
-    local.set(KEYS.visits, String(visits + 1));
-    const greeting: DialogueTopic = visits === 0 ? "greetingFirst" : "greetingReturn";
+    if (firstInSession) local.set(KEYS.visits, String(visits + 1));
+    const greetingTopic: "greetingFirst" | "greetingReturn" = visits === 0 ? "greetingFirst" : "greetingReturn";
     m.nextSpontaneousAt = performance.now() + 60_000;
 
-    /** Each step checks the visitor has not already gone somewhere. */
-    const step = (ms: number, fn: () => void) =>
-      later(() => {
-        if (!m.introAborted && live.current.selected === null) fn();
-      }, ms);
+    if (!settings.visible) {
+      setIntro(null);
+      return;
+    }
 
-    // Brief pause after the home camera settles, then peek → rise → welcome → fly home.
-    setIntro("intro.hide");
-    step(450, () => {
-      setIntro("intro.peek");
-      play("eyesSmile");
-      react("curious", 1900);
-    });
-    step(2100, () => setIntro("intro.rise"));
-    step(2900, () => {
-      play("wave");
-      react("happy", 2200);
-    });
-    step(3100, () => say(greeting, "greeting"));
-    step(5000, () => setIntro(null));
-  }, [loaded, moving, selected, reducedMotion, settings.visible, later, play, react, say]);
+    const sched = entranceSchedule(reducedMotion);
+    const guard = () => !m.introAborted && live.current.selected === null && live.current.settings.visible;
+    const step = (ms: number, fn: () => void) => later(() => guard() && fn(), ms);
+    const waitUntil = (test: () => boolean, onDone: () => void, cap = ENTRANCE_LANDING_WAIT_MS) => {
+      let waited = 0;
+      const poll = () => {
+        if (!guard()) return;
+        if (test() || waited >= cap) {
+          onDone();
+          return;
+        }
+        waited += 100;
+        step(100, poll);
+      };
+      poll();
+    };
 
-  // Going somewhere ends the choreography at once: Corverde just follows.
+    const lockPokes = (ms: number) => {
+      m.pokeBusyUntil = Math.max(m.pokeBusyUntil, performance.now() + ms);
+    };
+
+    const sayIntroLine = (): boolean => {
+      if (!live.current.settings.talk) return false;
+      const line = firstGreetingLine(greetingTopic, m.said);
+      if (!line) return false;
+      m.said.add(line.id);
+      writeSet(KEYS.said, m.said);
+      m.lastSaidAt = performance.now();
+      setMessage({ id: line.id, text: line.text, seq: ++m.msgSeq });
+      return true;
+    };
+
+    const continueAfterGreeting = () => {
+      const schedLocal = entranceSchedule(reducedMotion);
+      setIntroPhase("returning");
+      setIntro("intro.nudge");
+      step(schedLocal.nudgeHoldMs, () => {
+        setIntro("home");
+        let waited = 0;
+        const poll = () => {
+          if (!guard()) return;
+          if (link.flightIdle || waited >= schedLocal.returnWaitMs) {
+            setIntro(null);
+            setIntroPhase(null);
+            return;
+          }
+          waited += 100;
+          step(100, poll);
+        };
+        poll();
+      });
+    };
+
+  // hidden → emerging → approaching → greeting → returning → idle
+    setIntroPhase("hidden");
+    lockPokes(
+      sched.anticipationMs +
+        sched.approachWaitMs +
+        sched.returnWaitMs +
+        DIALOGUE_TIMING.visible +
+        sched.nudgeHoldMs +
+        8000,
+    );
+
+    step(sched.anticipationMs, () => {
+      setIntroPhase("emerging");
+      setIntro("intro.recess");
+      if (!reducedMotion) {
+        play("popIn");
+        react("surprised", 700);
+      }
+      let emergeVisibleFor = 0;
+      waitUntil(
+        () => {
+          if (reducedMotion) {
+            if (link.reachable) emergeVisibleFor += 100;
+            return emergeVisibleFor >= ENTRANCE_REDUCED_REVEAL_MS;
+          }
+          return link.popLanded;
+        },
+        () => {
+          setIntroPhase("approaching");
+          setIntro("intro.greet");
+          waitUntil(() => link.flightIdle, () => {
+            setIntroPhase("greeting");
+            const spoke = sayIntroLine();
+            play("heartEyes");
+            react("happy", DIALOGUE_TIMING.visible + 400);
+            if (spoke) {
+              m.introGreetingAwaitingDismiss = true;
+            } else {
+              step(GESTURE_TIME.heartEyes * 1000, continueAfterGreeting);
+            }
+          }, sched.approachWaitMs);
+        },
+      );
+    });
+  }, [loaded, moving, selected, reducedMotion, settings.visible, intro, link, later, play, react]);
+
   useEffect(() => {
-    if (selected !== null && intro !== null) {
+    if (selected !== null && (intro !== null || introPhase !== null)) {
       mem.current.introAborted = true;
+      mem.current.introGreetingAwaitingDismiss = false;
       markEntranceDone();
       setIntro(null);
+      setIntroPhase(null);
     }
-  }, [selected, intro]);
+  }, [selected, intro, introPhase]);
 
   /** If choreography stalls on the hidden spot after it has started, release to normal behaviour. */
   useEffect(() => {
@@ -602,7 +707,7 @@ export function useCorverde({ nav, reducedMotion }: Options) {
       setMessage(null);
       return;
     }
-    if (l.reading || now - m.lastPokeAt < POKE_GAP) return;
+    if (l.reading || now - m.lastPokeAt < POKE_GAP || now < m.pokeBusyUntil) return;
     m.lastPokeAt = now;
     m.pokes += 1;
     if (l.sleepy) {
@@ -610,11 +715,13 @@ export function useCorverde({ nav, reducedMotion }: Options) {
       play("stretch");
       return;
     }
-    const pool = (reducedMotion ? STILL_REACTIONS : POKE_REACTIONS).filter((g) => g !== m.lastGesture);
-    const gesture = pool[Math.floor(Math.random() * pool.length)];
+    const pick = pickSlimeReaction(m.slimeReaction, reducedMotion);
+    m.slimeReaction = pick.state;
+    const gesture = pick.gesture;
     m.lastGesture = gesture;
+    m.pokeBusyUntil = now + GESTURE_TIME[gesture] * 1000 + SETTLE_MS;
     play(gesture);
-    react(Math.random() < 0.2 ? "shy" : "happy", 1700);
+    react(gesture === "curiousLook" ? "curious" : gesture === "heartEyes" ? "happy" : "happy", 1700);
     // Now and then (never on every tap) a playful word.
     if (m.pokes >= 3 && Math.random() < 0.3) later(() => say("playful", "interaction"), 750);
   }, [reducedMotion, play, react, later, say]);
@@ -745,6 +852,7 @@ export function useCorverde({ nav, reducedMotion }: Options) {
       stopTimers();
       m.reaction = freshReactions();
       if (!go({ type: "enter", mode })) return;
+      setCloseUpAnchor((live.current.intro ?? live.current.place) as SpotKey);
       setMessage(null);
       setSleepy(false);
       if (mode === "travel") {
@@ -761,21 +869,21 @@ export function useCorverde({ nav, reducedMotion }: Options) {
     [go, stopTimers, react, play, announce, runReaction],
   );
 
-  /** The tap handler: starts the close-up from the overview, otherwise reacts as before. */
+  /** The tap handler: focus Corverde from anywhere at rest, or react once already in close-up. */
   const activate = useCallback(() => {
     const l = live.current;
     const mode = canEngage({
       selected: l.selected,
       moving: l.moving,
       reading: l.reading,
-      introActive: l.intro !== null,
+      introActive: l.intro !== null || (l.introPhase !== null && l.introPhase !== "idle"),
       visible: l.settings.visible,
       reducedMotion: l.reducedMotion,
       phase: l.closeUp.phase,
     });
     if (mode) begin(mode);
-    else if (l.closeUp.phase !== "off") tapActive();
-    else poke();
+    else if (l.closeUp.phase === "active") tapActive();
+    else if (l.closeUp.phase === "off") poke();
   }, [begin, tapActive, poke]);
 
   /**
@@ -802,6 +910,10 @@ export function useCorverde({ nav, reducedMotion }: Options) {
   );
 
   // Phase changes: arriving, leaving, and the quiet that follows.
+  useEffect(() => {
+    if (closeUp.phase === "off") setCloseUpAnchor(null);
+  }, [closeUp.phase]);
+
   const prevPhase = useRef<Phase>("off");
   useEffect(() => {
     const before = prevPhase.current;
@@ -830,10 +942,15 @@ export function useCorverde({ nav, reducedMotion }: Options) {
     }
   }, [closeUp.phase, play, react, armIdle, later, say, stopTimers, announce, link]);
 
-  // Navigation wins: if anything gets selected the session is dropped and the camera follows it.
+  // Navigation wins: a new hotspot selection ends the close-up; staying on the same focus does not.
+  const prevSelectedForCloseUp = useRef<HotspotId | null>(selected);
   useEffect(() => {
-    if (selected !== null) go({ type: "abort" });
-  }, [selected, go]);
+    const prev = prevSelectedForCloseUp.current;
+    prevSelectedForCloseUp.current = selected;
+    if (prev === selected) return;
+    if (closeUp.phase === "off") return;
+    go({ type: "abort" });
+  }, [selected, closeUp.phase, go]);
   // Hiding Corverde ends the session (a travel session flies the camera home first).
   useEffect(() => {
     if (!settings.visible) go({ type: "leave" });
@@ -848,7 +965,7 @@ export function useCorverde({ nav, reducedMotion }: Options) {
       selected,
       moving,
       reading,
-      introActive: intro !== null,
+      introActive: intro !== null || (introPhase !== null && introPhase !== "idle"),
       visible: settings.visible,
       reducedMotion,
       phase: closeUp.phase,
@@ -871,6 +988,8 @@ export function useCorverde({ nav, reducedMotion }: Options) {
     atmosphere: hotspotOf(place) === "window" ? atmosphere : null,
     warmth: atmosphere ? WARMTH[atmosphere] : 0.2,
     closeUp: rigCloseUp(closeUp, selected),
+    introLock,
+    holdIntroHeartEyes: introPhase === "greeting" && message !== null,
   };
 
   return {
@@ -889,6 +1008,10 @@ export function useCorverde({ nav, reducedMotion }: Options) {
     onCloseUpSettle,
     /** The camera is at, or flying to, Corverde. */
     rigCloseUp: rigCloseUp(closeUp, selected),
+    /** Contextual spot used to frame the close-up (locked at enter). */
+    closeUpFocusSpot: rigCloseUp(closeUp, selected)
+      ? (closeUpAnchor ?? ((intro ?? place) as SpotKey))
+      : null,
     /** Hotspots and chips are inert while the camera is in or returning from a close-up. */
     locked: isLocked(closeUp),
     phase: closeUp.phase,

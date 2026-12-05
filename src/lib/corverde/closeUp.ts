@@ -1,6 +1,7 @@
 import { MathUtils } from "three";
+import { BODY } from "@/components/scene/corverde/model";
 import type { CameraView, HotspotId } from "../hotspots";
-import { SPOTS } from "./anchors";
+import { SPOTS, type SpotKey, type WorldSpot } from "./anchors";
 
 /**
  * The temporary "visitor tapped Corverde" interaction. It is deliberately separate from the
@@ -69,13 +70,13 @@ export interface EngageContext {
 /** What a tap on Corverde starts, or null when it should only get today's small reaction. */
 export function canEngage(c: EngageContext): Mode | null {
   if (c.phase !== "off") return null;
-  if (c.selected !== null || c.moving || c.reading || c.introActive || !c.visible) return null;
+  if (c.moving || c.reading || c.introActive || !c.visible) return null;
   return c.reducedMotion ? "still" : "travel";
 }
 
-/** The camera is at, or flying to, Corverde. Navigation always wins. */
-export const rigCloseUp = (s: CloseUpState, selected: HotspotId | null) =>
-  s.mode === "travel" && (s.phase === "entering" || s.phase === "active") && selected === null;
+/** The camera is at, or flying to, Corverde (from overview or any hotspot focus). */
+export const rigCloseUp = (s: CloseUpState, _selected: HotspotId | null) =>
+  s.mode === "travel" && (s.phase === "entering" || s.phase === "active");
 
 /** Hotspots and the object chips are inert while the camera is (or is returning from) a close-up. */
 export const isLocked = (s: CloseUpState) => s.mode === "travel" && s.phase !== "off";
@@ -85,17 +86,52 @@ export const isLocked = (s: CloseUpState) => s.mode === "travel" && s.phase !== 
 const home = SPOTS.home;
 if (home.kind !== "world") throw new Error("SPOTS.home must be a world spot");
 
-/**
- * Corverde up close. Same declarative shape as `HOME_VIEW`; the target follows Corverde's home
- * spot so the two can never drift apart. The values are tuned in visual QA.
- */
-export const CORVERDE_VIEW: CameraView = {
-  target: [home.position[0], home.position[1], home.position[2]],
-  direction: [0.16, 0.06, 1],
+/** Close-up framing (direction and fit). Target comes from the active spot. */
+const CORVERDE_CLOSE_UP_FRAMING = {
+  direction: [0.16, 0.06, 1] as const,
   fitWidth: 0.6,
   fitHeight: 0.5,
   portrait: { fitWidth: 0.42 },
+} satisfies Pick<CameraView, "direction" | "fitWidth" | "fitHeight" | "portrait">;
+
+/**
+ * Corverde up close at the home wall. Kept for tests and as the overview default.
+ */
+export const CORVERDE_VIEW: CameraView = {
+  target: [home.position[0], home.position[1], home.position[2]],
+  ...CORVERDE_CLOSE_UP_FRAMING,
 };
+
+/** Body centre for a world spot — matches `CorverdeAnimator.resolveWorld` perch lift. */
+export function corverdeBodyCenter(
+  spot: WorldSpot,
+  width: number,
+  height: number,
+): readonly [number, number, number] {
+  const portrait = height >= width && spot.portrait !== undefined;
+  const p = portrait ? spot.portrait! : spot.position;
+  const perch = portrait ? (spot.portraitPerch ?? spot.perch) : spot.perch;
+  const scale = portrait ? (spot.portraitScale ?? spot.scale) : spot.scale;
+  const y = perch ? p[1] + BODY.halfHeight * scale : p[1];
+  return [p[0], y, p[2]];
+}
+
+function worldSpotForKey(key: SpotKey): WorldSpot {
+  const spot = SPOTS[key];
+  return spot.kind === "world" ? spot : spot.fallback;
+}
+
+/** Close-up view anchored on Corverde's current contextual spot (not always home). */
+export function corverdeViewForSpot(key: SpotKey, width: number, height: number): CameraView {
+  const center = corverdeBodyCenter(worldSpotForKey(key), width, height);
+  return {
+    target: [center[0], center[1], center[2]],
+    direction: [...CORVERDE_CLOSE_UP_FRAMING.direction],
+    fitWidth: CORVERDE_CLOSE_UP_FRAMING.fitWidth,
+    fitHeight: CORVERDE_CLOSE_UP_FRAMING.fitHeight,
+    portrait: CORVERDE_CLOSE_UP_FRAMING.portrait,
+  };
+}
 
 /**
  * Duration of the camera legs to and from Corverde: shorter than a hotspot move, same ease.

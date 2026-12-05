@@ -1,5 +1,6 @@
 import { DIALOGUE_TIMING, type DialogueTopic } from "./dialogue";
 import type { Mode, Phase } from "./closeUp";
+import { pickSlimeReaction } from "./slimeReactions";
 import { GESTURE_TIME, type Expression, type Gesture } from "./types";
 
 /**
@@ -7,24 +8,18 @@ import { GESTURE_TIME, type Expression, type Gesture } from "./types";
  * (randomness is injected), so the rules can be tested without a browser.
  */
 
-/** Everyday reactions of a normal-motion close-up. */
+/** Legacy pools kept for tests that still import them; close-up travel uses `pickSlimeReaction`. */
 export const COMMON_REACTIONS: readonly Gesture[] = [
   "bounce",
-  "hop",
-  "wave",
-  "eyesSmile",
-  "sparkle",
-  "heartLight",
-  "flutter",
-  "tiltShy",
+  "wobble",
+  "happyJump",
+  "curiousLook",
+  "heartEyes",
 ];
-/** The occasional special moments. */
-export const SPECIAL_REACTIONS: readonly Gesture[] = ["spin", "somersault"];
-/** Reduced motion: nothing that travels, spins, flips or flaps. */
-export const STILL_GESTURES: readonly Gesture[] = ["eyesSmile", "heartLight"];
-export const STILL_EXPRESSIONS: readonly Expression[] = ["happy", "shy", "surprised"];
+export const SPECIAL_REACTIONS: readonly Gesture[] = [];
+export const STILL_GESTURES: readonly Gesture[] = ["curiousLook", "heartEyes"];
+export const STILL_EXPRESSIONS: readonly Expression[] = ["happy", "curious", "shy", "surprised"];
 
-/** Specials need this many ordinary taps in between, then happen on about a third of the rest. */
 export const SPECIAL_AFTER = 3;
 export const SPECIAL_CHANCE = 0.35;
 
@@ -63,24 +58,12 @@ const choose = <T>(pool: readonly T[], rng: () => number): T => pool[Math.min(po
  * running. In still mode the pool has no motion at all.
  */
 export function nextReaction(prev: ReactionState, mode: Mode, rng: () => number = Math.random): Reaction {
-  let gesture: Gesture;
-  let special = false;
-  let expression: Expression;
-
-  if (mode === "still") {
-    gesture = choose(STILL_GESTURES.filter((g) => g !== prev.last), rng);
-    expression = choose(STILL_EXPRESSIONS.filter((e) => e !== prev.lastExpression), rng);
-  } else {
-    const eligible = prev.count > 0 && prev.tapsSinceSpecial >= SPECIAL_AFTER && rng() < SPECIAL_CHANCE;
-    if (eligible) {
-      special = true;
-      const pool = SPECIAL_REACTIONS.filter((g) => g !== prev.last && g !== prev.lastSpecial);
-      gesture = choose(pool.length > 0 ? pool : SPECIAL_REACTIONS.filter((g) => g !== prev.last), rng);
-    } else {
-      gesture = choose(COMMON_REACTIONS.filter((g) => g !== prev.last), rng);
-    }
-    expression = gesture === "tiltShy" ? "shy" : "happy";
-  }
+  const reduced = mode === "still";
+  const slime = pickSlimeReaction({ last: prev.last }, reduced, rng);
+  const gesture = slime.gesture;
+  const special = gesture === "heartEyes";
+  const expression: Expression =
+    gesture === "curiousLook" ? "curious" : gesture === "heartEyes" ? "happy" : "happy";
 
   return {
     gesture,

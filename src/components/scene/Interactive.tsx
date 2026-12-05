@@ -108,8 +108,8 @@ export function Interactive<Id extends string>({
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     if (nested && !enabled) return;
-    e.stopPropagation();
     if (!enabled || e.delta > CLICK_TOLERANCE) return;
+    e.stopPropagation();
     hovered.current = false;
     document.body.style.cursor = "";
     onSelect(id);

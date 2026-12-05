@@ -3,6 +3,7 @@ import { envelopeRect, noteRect } from "../drawerLayout";
 import { photoRect } from "../photoLayout";
 import { readerRect, type Rect } from "../readerLayout";
 import { windowNoteRect } from "../windowLayout";
+import { HOME_WALL_POSITION, introNudgePosition, introRecessPosition } from "./wallSpots";
 import type { CorverdePlace } from "./places";
 
 export type Vec3 = readonly [number, number, number];
@@ -54,8 +55,8 @@ export interface PageSpot {
 
 export type Spot = WorldSpot | PageSpot;
 
-/** The first-arrival choreography adds three spots before "home". */
-export type SpotKey = CorverdePlace | "intro.hide" | "intro.peek" | "intro.rise";
+/** The first-visit entrance adds choreographed spots along the wall and toward the camera. */
+export type SpotKey = CorverdePlace | "intro.hide" | "intro.recess" | "intro.greet" | "intro.nudge";
 
 const SURFACE = {
   desk: 0.7725,
@@ -69,16 +70,43 @@ const WORLD = {
   // The touch target is nudged left (away from the photo wall's invisible hit box) on coarse pointers.
   home: {
     kind: "world",
-    position: [0.84, 1.46, -2.3],
+    position: HOME_WALL_POSITION,
     perch: false,
     scale: 1.15,
     look: "camera",
     hitShift: [-7.5, 0],
   },
-  // First arrival: behind the desk (top y ≈ 0.7725 at x ≈ −0.6), peeks over the near edge, then rises.
-  "intro.hide": { kind: "world", position: [-0.24, 0.58, -2.38], perch: false, scale: 0.55, look: "camera", hidden: true },
-  "intro.peek": { kind: "world", position: [-0.2, 0.788, -2.29], perch: false, scale: 0.95, look: "camera" },
-  "intro.rise": { kind: "world", position: [-0.12, 1.02, -2.22], perch: false, scale: 1.12, look: "camera" },
+  // First visit: recessed into the wall, unseen until the entrance choreography runs.
+  "intro.hide": {
+    kind: "world",
+    position: introRecessPosition(HOME_WALL_POSITION),
+    perch: false,
+    scale: 1.15,
+    look: "camera",
+    hidden: true,
+  },
+  "intro.recess": {
+    kind: "world",
+    position: introRecessPosition(HOME_WALL_POSITION),
+    perch: false,
+    scale: 1.15,
+    look: "camera",
+  },
+  /** Greeting pose: world position resolved each frame toward the overview camera. */
+  "intro.greet": {
+    kind: "world",
+    position: HOME_WALL_POSITION,
+    perch: false,
+    scale: 1.15,
+    look: "camera",
+  },
+  "intro.nudge": {
+    kind: "world",
+    position: introNudgePosition(HOME_WALL_POSITION),
+    perch: false,
+    scale: 1.15,
+    look: "camera",
+  },
   // The desk's front-left corner, beside the letter and clear of the book stack behind.
   desk: { kind: "world", position: [-1.13, SURFACE.desk, -1.97], perch: true, scale: 1, look: [-0.88, 0.8, -2.11] },
   // The front lip of the library shelf, just right of the five Little Library books. A phone
@@ -116,6 +144,9 @@ const WORLD = {
     scale: 0.66,
     look: [0.71, 0.42, -1.86],
   },
+  // On top of the retro computer's monitor, to one side of its centre, keeping an eye on the screen.
+  // Out of the way of the window the screen opens (that lies over the glass, below).
+  computer: { kind: "world", position: [-1.8, 1.005, -2.17], perch: true, scale: 0.85, look: "camera" },
 } satisfies Record<string, WorldSpot>;
 
 export const SPOTS: Record<SpotKey, Spot> = {
@@ -127,6 +158,8 @@ export const SPOTS: Record<SpotKey, Spot> = {
   "window.note": { kind: "page", page: "windowNote", gap: 22, fallback: WORLD.window },
   "drawer.envelope": { kind: "page", page: "envelope", gap: 16, fallback: WORLD["drawer.open"] },
   "drawer.note": { kind: "page", page: "note", gap: 44, fallback: WORLD["drawer.open"] },
+  // The lit screen is not a page: Corverde simply stays where it perched while the camera arrived.
+  "computer.screen": WORLD.computer,
 };
 
 /** The rectangle each page occupies, from the same layout functions the pages use. */

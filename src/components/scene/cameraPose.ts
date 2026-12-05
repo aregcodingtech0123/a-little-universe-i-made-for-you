@@ -1,4 +1,5 @@
 import { MathUtils, Vector2, Vector3 } from "three";
+import { celestialDomePanelInset } from "@/lib/celestialDomeLayout";
 import type { CameraView } from "@/lib/hotspots";
 import { HOME_VIEW } from "@/lib/hotspots";
 import { isPhonePortrait } from "@/lib/viewportTier";
@@ -39,9 +40,24 @@ function overviewInsets(height: number): { top: number; bottom: number } {
  * Screen areas covered by UI, in px. Keep in sync with Overlay.module.css.
  * `sheetHeight`: a view's own sheet height on short phones, instead of 40% of the screen.
  */
-export function uiInsets(width: number, height: number, focused: boolean | "companion", sheetHeight?: number) {
+export type FocusInsets = boolean | "companion" | "dome" | "screen";
+
+type InsetBox = { top: number; right: number; bottom: number; left?: number };
+
+export function uiInsets(width: number, height: number, focused: FocusInsets, sheetHeight?: number): InsetBox {
   // Corverde close-up: no side panel or sheet, only the title and Back control above.
   if (focused === "companion") return height >= width ? { top: 116, right: 0, bottom: 56 } : { top: 0, right: 0, bottom: 0 };
+  // The computer: the DOM window lies over the monitor's glass, so there is no side panel or sheet.
+  // Portrait keeps clear of the title and the Back control above.
+  if (focused === "screen") return height >= width ? { top: 116, right: 0, bottom: 20 } : { top: 0, right: 0, bottom: 0 };
+  if (focused === "dome") {
+    if (height >= width) {
+      const sheet = Math.min(height * 0.36, 260);
+      return { top: 96, right: 0, bottom: sheet + 20, left: 0 };
+    }
+    const left = celestialDomePanelInset(width, height);
+    return { top: 28, right: 16, bottom: 28, left };
+  }
   if (height >= width) {
     const sheet = sheetHeight ?? Math.min(height * 0.4, 270);
     if (focused) return { top: 116, right: 0, bottom: sheet + 16 };
@@ -86,7 +102,7 @@ export type HomeFramingScalars = {
 export function homeFramingScalars(
   width: number,
   height: number,
-  focused: boolean | "companion",
+  focused: FocusInsets,
   view: CameraView = HOME_VIEW,
 ): HomeFramingScalars {
   const aspect = width / Math.max(height, 1);
@@ -98,7 +114,8 @@ export function homeFramingScalars(
   const fov = MathUtils.lerp(LANDSCAPE_FOV, view.portrait?.fov ?? PORTRAIT_FOV, tall);
   const tanHalf = Math.tan(MathUtils.degToRad(fov / 2));
   const inset = uiInsets(width, height, focused, short?.sheetHeight);
-  const freeW = Math.max(0.3, 1 - inset.right / width);
+  const left = inset.left ?? 0;
+  const freeW = Math.max(0.3, 1 - (inset.right + left) / width);
   const freeH = Math.max(0.3, 1 - (inset.top + inset.bottom) / height);
   const target = new Vector3(...v.target);
   const dir = new Vector3(...v.direction).normalize();
@@ -106,7 +123,7 @@ export function homeFramingScalars(
     target,
     dir,
     fov,
-    shift: new Vector2(inset.right / width / 2, (inset.bottom - inset.top) / height / 2),
+    shift: new Vector2((inset.right - left) / width / 2, (inset.bottom - inset.top) / height / 2),
     tanHalf,
     freeW,
     freeH,
@@ -117,7 +134,7 @@ export function homeFramingScalars(
 }
 
 /** Legacy `resolvePose` body (unchanged math) for non–phone-home paths and fallbacks. */
-export function resolvePoseLegacy(view: CameraView, width: number, height: number, focused: boolean | "companion"): Pose {
+export function resolvePoseLegacy(view: CameraView, width: number, height: number, focused: FocusInsets): Pose {
   const f = homeFramingScalars(width, height, focused, view);
   const distance = clampCameraDistance(
     f.target,
@@ -133,7 +150,7 @@ export function resolvePoseLegacy(view: CameraView, width: number, height: numbe
 }
 
 /** Resolve a declarative view into a concrete camera pose for this viewport. */
-export function resolvePose(view: CameraView, width: number, height: number, focused: boolean | "companion"): Pose {
+export function resolvePose(view: CameraView, width: number, height: number, focused: FocusInsets): Pose {
   if (view === HOME_VIEW && focused === false && isPhonePortrait(width, height)) {
     return resolveHomePhonePortraitBridged(width, height);
   }

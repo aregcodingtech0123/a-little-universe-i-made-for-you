@@ -687,13 +687,14 @@
     box-sizing: border-box;
   }
 
-  .chips > li:last-child {
+  /* an odd chip out, last, is centred across both columns (with the computer there are six: 3 rows of 2) */
+  .chips > li:nth-child(odd):last-child {
     grid-column: 1 / -1;
     display: flex;
     justify-content: center;
   }
 
-  .chips > li:last-child .chip {
+  .chips > li:nth-child(odd):last-child .chip {
     width: min(100%, 13.5rem);
   }
 
@@ -725,7 +726,7 @@
   }
 }
 
-/* Tall phones: three chips, then two centred (more horizontal room without crowding the title). */
+/* Tall phones: three chips, then three (more horizontal room without crowding the title). */
 @media (max-width: 767px) and (orientation: portrait) and (min-height: 700px) {
   .chips {
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -735,14 +736,6 @@
   .chips > li {
     display: block;
     grid-column: span 2;
-  }
-
-  .chips > li:nth-child(4) {
-    grid-column: 2 / span 2;
-  }
-
-  .chips > li:nth-child(5) {
-    grid-column: 4 / span 2;
   }
 
   .chips > li .chip {

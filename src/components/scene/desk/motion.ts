@@ -1,6 +1,8 @@
 import { useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import { Color, MathUtils, MeshStandardMaterial, Object3D, PerspectiveCamera, Quaternion, Vector3 } from "three";
+import type { CelestialDomeMessageId } from "@/lib/celestialDomeMessage";
+import type { DomeFocusPhase } from "@/lib/celestialDomeFocus";
 import type { DeskItemId } from "@/lib/deskItems";
 import type { Rect } from "@/lib/readerLayout";
 
@@ -20,6 +22,17 @@ export interface DeskInteraction {
 export interface DeskItemProps {
   desk: DeskInteraction;
   animate: boolean;
+}
+
+/** The celestial glass dome on the writing desk. */
+export interface DomeInteraction {
+  enabled: boolean;
+  focusPhase: DomeFocusPhase;
+  message: CelestialDomeMessageId | null;
+  messageClosing: CelestialDomeMessageId | null;
+  hovered: boolean;
+  onFocus: () => void;
+  onHover: (hovered: boolean) => void;
 }
 
 /** Long enough that a double press on Back cannot also leave the desk. */

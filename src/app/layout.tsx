@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Caveat, Cormorant_Garamond, Inter } from "next/font/google";
+import { Caveat, Cormorant_Garamond, Inter, VT323 } from "next/font/google";
 import "./globals.css";
 
 const serif = Cormorant_Garamond({
@@ -24,6 +24,15 @@ const hand = Caveat({
   fallback: ["Segoe Script", "Bradley Hand", "cursive"],
 });
 
+/** The little computer's pixel lettering. */
+const pixel = VT323({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-pixel",
+  display: "swap",
+  fallback: ["Courier New", "monospace"],
+});
+
 export const metadata: Metadata = {
   title: "A room, opened for you",
   description: "An intimate, interactive 3D room.",
@@ -38,7 +47,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable} ${hand.variable}`}>
+    <html lang="en" className={`${serif.variable} ${sans.variable} ${hand.variable} ${pixel.variable}`}>
       <body>{children}</body>
     </html>
   );

@@ -13,8 +13,8 @@ const photo = (n: number) => ({
 
 export const littleMoments: Book = {
   id: "little-moments",
-  title: "Little Moments",
-  subtitle: "A scrapbook for memories, still to be filled",
+  title: "Moments to Remember",
+  subtitle: "Little moments, slowly becoming memories.",
   theme: "sage",
   pages: [
     { kind: "memories", polaroids: [photo(1)], note: "Placeholder page note" },

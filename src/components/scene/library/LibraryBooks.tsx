@@ -16,7 +16,7 @@ interface LibraryBooksProps {
   spineZ: number;
 }
 
-/** The five books, side by side on one shelf, in the order of `LIBRARY`. */
+/** The books on the shelf, side by side in the order of `LIBRARY`. */
 export function LibraryBooks({ library, animate, baseY, spineZ }: LibraryBooksProps) {
   const { slots } = useMemo(() => layoutBooks(LIBRARY), []);
   const edgeAlongU = useMemo(() => createEdgeTexture(true), []);

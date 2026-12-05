@@ -4,7 +4,11 @@ import { findBook, findInsert, type BookId, type InsertId } from "./library";
 import { findPhoto, type PhotoId } from "./photoWall";
 import type { HotspotId } from "./hotspots";
 import { DEFAULT_WINDOW_ATMOSPHERE, findAtmosphere, type WindowAtmosphereId } from "./windowAtmospheres";
+import { CELESTIAL_DOME_MESSAGE_ID, type CelestialDomeMessageId } from "./celestialDomeMessage";
+import type { DomeFocusPhase } from "./celestialDomeFocus";
 import { findWindowMessage, type WindowMessageId } from "./windowMessages";
+import { COMPUTER_AT_REST, isComputerApp, type ComputerApp, type ComputerNav } from "./computer/screens";
+import { findVideo } from "./computer/videos";
 
 /**
  * The little drawer's levels: 0 closed (the drawer view), 1 drawer open, 2 envelope held
@@ -63,7 +67,17 @@ export interface NavState {
     note: NoteId | null;
     /** A note being put away. Input waits for it, as for `closing`. */
     noteClosing: NoteId | null;
+    /** Camera session on the celestial glass dome (does not change `selected`). */
+    domeFocus: DomeFocusPhase;
+    domeMessage: CelestialDomeMessageId | null;
+    domeMessageClosing: CelestialDomeMessageId | null;
   };
+  /**
+   * The retro computer: which screen is lit, and the video open in its player. Only the screen
+   * hierarchy lives here (so Back and Esc climb it one level at a time); what happens inside a
+   * screen, such as the star garden, is the screen's own business.
+   */
+  computer: ComputerNav;
 }
 
 export type NavAction =
@@ -87,10 +101,35 @@ export type NavAction =
   | { type: "photoSettled"; stage: PhotoStage }
   | { type: "windowAtmosphere"; id: WindowAtmosphereId }
   | { type: "openWindowMessage"; id: WindowMessageId }
-  | { type: "windowMessageSettled"; id: WindowMessageId };
+  | { type: "windowMessageSettled"; id: WindowMessageId }
+  | { type: "focusDome" }
+  | { type: "domeFocusArrived" }
+  | { type: "domeFocusLeft" }
+  | { type: "domeMessageSettled"; id: CelestialDomeMessageId }
+  | { type: "computerOpenApp"; app: ComputerApp }
+  | { type: "computerOpenVideo"; id: string };
 
-const DESK_AT_REST: NavState["desk"] = { item: null, revealed: false, closing: null, note: null, noteClosing: null };
-const LIBRARY_AT_REST: NavState["library"] = { book: null, revealed: false, closing: null, insert: null, insertClosing: null };
+const DESK_DOME_AT_REST = {
+  domeFocus: "off",
+  domeMessage: null,
+  domeMessageClosing: null,
+} as const;
+
+const DESK_AT_REST: NavState["desk"] = {
+  item: null,
+  revealed: false,
+  closing: null,
+  note: null,
+  noteClosing: null,
+  ...DESK_DOME_AT_REST,
+};
+const LIBRARY_AT_REST: NavState["library"] = {
+  book: null,
+  revealed: false,
+  closing: null,
+  insert: null,
+  insertClosing: null,
+};
 const WINDOW_AT_REST: NavState["window"] = {
   atmosphere: DEFAULT_WINDOW_ATMOSPHERE,
   message: null,
@@ -113,6 +152,7 @@ export const initialNavState: NavState = {
   drawer: { stage: 0, settled: 0 },
   photos: { id: null, stage: 0, settled: 0 },
   window: WINDOW_AT_REST,
+  computer: COMPUTER_AT_REST,
 };
 
 /**
@@ -126,11 +166,13 @@ export const initialNavState: NavState = {
  *
  * The bookshelf has the same ladder: shelf ──openBook──▶ book in hand ──openInsert──▶ insert.
  * So does the little drawer, as numbered levels: drawer view ─▶ open ─▶ envelope ─▶ note.
+ * And the computer: room ─▶ desktop ─▶ an app (garden, videos) ─▶ a video in the player.
  */
 export function navReducer(state: NavState, action: NavAction): NavState {
-  const { desk, library, drawer, photos, window } = state;
+  const { desk, library, drawer, photos, window, computer } = state;
   switch (action.type) {
     case "select":
+      if (desk.domeFocus !== "off" || desk.domeMessage || desk.domeMessageClosing) return state;
       if (state.moving || state.selected) return state;
       return {
         ...state,
@@ -138,9 +180,23 @@ export function navReducer(state: NavState, action: NavAction): NavState {
         last: action.id,
         moving: true,
         ...(action.id === "window" ? { window: windowNotesAtRest(window) } : {}),
+        // the screen always starts again from the desktop
+        ...(action.id === "computer" ? { computer: COMPUTER_AT_REST } : {}),
       };
 
     case "back":
+      if (desk.domeMessageClosing || desk.domeFocus === "leaving") return state;
+      if (desk.domeFocus !== "off" || desk.domeMessage) {
+        return {
+          ...state,
+          desk: {
+            ...desk,
+            domeFocus: "leaving",
+            domeMessage: null,
+            domeMessageClosing: desk.domeMessage,
+          },
+        };
+      }
       if (
         !state.selected ||
         desk.closing ||
@@ -155,7 +211,6 @@ export function navReducer(state: NavState, action: NavAction): NavState {
       // One level at a time: put the note away, then the item, then leave.
       if (desk.note) return { ...state, desk: { ...desk, note: null, noteClosing: desk.note } };
       if (desk.item) return { ...state, desk: { ...DESK_AT_REST, closing: desk.item } };
-      // Likewise on the shelf: put the insert away, then the book, then leave.
       if (library.insert) return { ...state, library: { ...library, insert: null, insertClosing: library.insert } };
       if (library.book) return { ...state, library: { ...LIBRARY_AT_REST, closing: library.book } };
       // The drawer: note, then envelope, then the drawer itself, one level at a time.
@@ -164,15 +219,37 @@ export function navReducer(state: NavState, action: NavAction): NavState {
       if (photos.stage > 0) return { ...state, photos: { ...photos, stage: (photos.stage - 1) as PhotoStage } };
       // The window: put the note away, then leave the close-up.
       if (window.message) return { ...state, window: { ...window, message: null, messageClosing: window.message } };
-      return { ...state, selected: null, moving: true };
+      // The computer: a video, then the app, then the desktop, then the room. One level per press.
+      if (state.selected === "computer" && computer.on) {
+        if (computer.video) return { ...state, computer: { ...computer, video: null } };
+        if (computer.screen !== "desktop") return { ...state, computer: { ...computer, screen: "desktop" } };
+      }
+      // Leaving the room's computer switches the screen off at once; its screen is kept so the
+      // window can fade out showing what it showed (it starts over from the desktop on the next visit).
+      return {
+        ...state,
+        selected: null,
+        moving: true,
+        ...(computer.on ? { computer: { ...computer, on: false } } : {}),
+      };
 
     case "arrive":
       // Ignore an arrival that a newer request has already superseded.
       if (!state.moving || action.at !== state.selected) return state;
+      // arriving at the computer lights its screen
+      if (action.at === "computer") return { ...state, moving: false, computer: { ...computer, on: true } };
       return { ...state, moving: false };
 
     case "openItem":
-      if (state.selected !== "desk" || state.moving || desk.closing) return state;
+      if (action.id === "musicbox") {
+        if (state.selected !== "drawer" || state.moving || desk.closing) return state;
+        if (drawer.stage !== drawer.settled || drawer.stage >= 2) return state;
+        if (desk.item === "musicbox") {
+          return { ...state, desk: { ...DESK_AT_REST, closing: "musicbox" } };
+        }
+        return { ...state, desk: { ...DESK_AT_REST, item: "musicbox" } };
+      }
+      if (state.selected !== "desk" || state.moving || desk.closing || desk.domeFocus !== "off") return state;
       // Repeats are no-ops; only the small items can be swapped directly.
       if (desk.item === action.id || (desk.item && isReadable(desk.item)) || desk.noteClosing) return state;
       return { ...state, desk: { ...DESK_AT_REST, item: action.id } };
@@ -199,7 +276,8 @@ export function navReducer(state: NavState, action: NavAction): NavState {
       // Only from the shelf at rest, with nothing in hand or being put away. Repeats
       // and unknown ids are no-ops, so rapid taps can neither stack nor swap books.
       if (state.selected !== "bookshelf" || state.moving) return state;
-      if (library.book || library.closing || library.insertClosing || !findBook(action.id)) return state;
+      if (library.book || library.closing || library.insertClosing) return state;
+      if (!findBook(action.id)) return state;
       return { ...state, library: { ...LIBRARY_AT_REST, book: action.id } };
 
     case "bookRevealed":
@@ -266,5 +344,38 @@ export function navReducer(state: NavState, action: NavAction): NavState {
     case "windowMessageSettled":
       if (window.messageClosing !== action.id) return state;
       return { ...state, window: { ...window, messageClosing: null } };
+
+    case "focusDome":
+      if (desk.domeFocus !== "off" || desk.domeMessageClosing) return state;
+      if (state.moving) return state;
+      if (desk.item || desk.closing || desk.note || desk.noteClosing) return state;
+      if (state.selected !== null && state.selected !== "desk") return state;
+      return { ...state, desk: { ...desk, domeFocus: "entering" } };
+
+    case "domeFocusArrived":
+      if (desk.domeFocus !== "entering") return state;
+      return {
+        ...state,
+        desk: { ...desk, domeFocus: "active", domeMessage: CELESTIAL_DOME_MESSAGE_ID },
+      };
+
+    case "domeFocusLeft":
+      if (desk.domeFocus !== "leaving") return state;
+      return { ...state, desk: { ...desk, ...DESK_DOME_AT_REST } };
+
+    case "domeMessageSettled":
+      if (desk.domeMessageClosing !== action.id) return state;
+      return { ...state, desk: { ...desk, domeMessageClosing: null } };
+
+    case "computerOpenApp":
+      // Only from the desktop of a lit screen, with the camera at rest; repeats and unknown apps are no-ops.
+      if (state.selected !== "computer" || state.moving || !computer.on) return state;
+      if (computer.screen !== "desktop" || !isComputerApp(action.app)) return state;
+      return { ...state, computer: { ...computer, screen: action.app, video: null } };
+
+    case "computerOpenVideo":
+      if (state.selected !== "computer" || state.moving || !computer.on) return state;
+      if (computer.screen !== "videos" || computer.video || !findVideo(action.id)) return state;
+      return { ...state, computer: { ...computer, video: action.id } };
   }
 }

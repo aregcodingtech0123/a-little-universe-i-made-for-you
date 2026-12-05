@@ -8,7 +8,10 @@ import { localHitBox, NIGHTSTAND_D, NIGHTSTAND_GROUP, NIGHTSTAND_W } from "@/lib
 import { HitArea, Interactive } from "../Interactive";
 import { smooth } from "../desk/motion";
 import { DrawerEnvelope } from "../drawer/DrawerEnvelope";
+import type { DeskInteraction } from "../desk/motion";
 import { useDrawerController, type DrawerInteraction } from "../drawer/motion";
+import { MusicBoxItem } from "../nightstand/MusicBoxItem";
+import { useLightLevel } from "../useLightLevel";
 
 const W = NIGHTSTAND_W;
 const D = NIGHTSTAND_D;
@@ -24,6 +27,7 @@ const noop = () => {};
 
 interface NightstandProps {
   drawer: DrawerInteraction;
+  musicBox: DeskInteraction;
   animate: boolean;
   /** The drawer hotspot is the focused object (the camera is on it or arriving). */
   focused: boolean;
@@ -35,9 +39,13 @@ interface NightstandProps {
  * (`useDrawerController`) owns the drawer's position and the envelope's timeline: this is the
  * only place the drawer moves.
  */
-export function Nightstand({ drawer: drawerState, animate, focused }: NightstandProps) {
+export function Nightstand({ drawer: drawerState, musicBox, animate, focused }: NightstandProps) {
   const drawer = useRef<Group>(null);
   const flame = useRef<Mesh>(null);
+  // The candle has no light of its own (it is a glowing flame only): its switch snuffs the flame.
+  const flameLevel = useLightLevel("candle", animate, (level) => {
+    if (flame.current) flame.current.visible = level > 0.02;
+  });
   const { progress, step } = useDrawerController(drawerState, animate);
   const frontOn = drawerState.enabled && drawerState.stage === 0;
 
@@ -47,7 +55,9 @@ export function Nightstand({ drawer: drawerState, animate, focused }: Nightstand
     if (flame.current && animate) {
       const t = clock.elapsedTime;
       const f = 1 + Math.sin(t * 9) * 0.06 + Math.sin(t * 23) * 0.04;
-      flame.current.scale.set(1, f, 1);
+      flame.current.scale.set(flameLevel.current, f * flameLevel.current, flameLevel.current);
+    } else if (flame.current) {
+      flame.current.scale.setScalar(flameLevel.current);
     }
   });
 
@@ -100,8 +110,8 @@ export function Nightstand({ drawer: drawerState, animate, focused }: Nightstand
         <DrawerEnvelope progress={progress} drawer={drawerState} position={ENVELOPE_AT} />
       </group>
 
-      {/* on top: candle + small book */}
-      <group position={[-0.12, TOP_Y + 0.04, 0.04]}>
+      {/* on top: triangular layout — candle back-left, book back-right, music box front-center */}
+      <group position={[-0.11, TOP_Y + 0.04, -0.075]}>
         <mesh position={[0, 0.05, 0]} castShadow>
           <cylinderGeometry args={[0.035, 0.035, 0.1, 18]} />
           <meshStandardMaterial color={palette.paper} roughness={0.7} />
@@ -111,10 +121,12 @@ export function Nightstand({ drawer: drawerState, animate, focused }: Nightstand
           <meshBasicMaterial color="#ffc677" toneMapped={false} />
         </mesh>
       </group>
-      <mesh position={[0.1, TOP_Y + 0.055, 0.0]} rotation-y={0.3} castShadow>
+      <mesh position={[0.095, TOP_Y + 0.055, -0.085]} rotation-y={0.28} castShadow>
         <boxGeometry args={[0.15, 0.03, 0.2]} />
         <meshStandardMaterial color={palette.emerald} roughness={0.8} />
       </mesh>
+
+      <MusicBoxItem desk={musicBox} animate={animate} />
 
       {/* A generous tap target for choosing the drawer from the room. Once it is the focused
           object it must step aside: it encloses the nightstand, so it would otherwise be hit

@@ -9,12 +9,15 @@ import type { NoteId } from "@/lib/notes";
 import { initialNavState, navReducer, type DrawerStage, type PhotoStage } from "@/lib/navigation";
 import type { PhotoId } from "@/lib/photoWall";
 import type { WindowAtmosphereId } from "@/lib/windowAtmospheres";
+import type { ComputerApp } from "@/lib/computer/screens";
+import type { CelestialDomeMessageId } from "@/lib/celestialDomeMessage";
 import type { WindowMessageId } from "@/lib/windowMessages";
 import { useCoarsePointer, usePrefersReducedMotion } from "@/lib/useMediaQuery";
 import { Overlay } from "./ui/Overlay";
 import { useCorverde } from "./corverde/useCorverde";
 import { CorverdeLayer } from "./ui/corverde/CorverdeLayer";
 import { CorverdeSettings } from "./ui/corverde/CorverdeSettings";
+import { LightSwitches } from "./ui/lights/LightSwitches";
 import styles from "./RoomExperience.module.css";
 
 // WebGL only exists in the browser; keep three.js out of the server bundle.
@@ -25,12 +28,13 @@ export function RoomExperience() {
   const coarse = useCoarsePointer();
 
   const [nav, dispatch] = useReducer(navReducer, initialNavState);
-  const { selected, last, moving, desk, library, drawer, photos, window: windowNav } = nav;
+  const { selected, last, moving, desk, library, drawer, photos, window: windowNav, computer } = nav;
   // Corverde only observes the navigation state; it never dispatches.
   const corverde = useCorverde({ nav, reducedMotion });
   const [hovered, setHovered] = useState<HotspotId | null>(null);
   const [hoveredItem, setHoveredItem] = useState<DeskItemId | null>(null);
   const [hoveredBook, setHoveredBook] = useState<BookId | null>(null);
+  const [domeHovered, setDomeHovered] = useState(false);
   const [ready, setReady] = useState(false);
   const [windowSoundOn, setWindowSoundOn] = useState(false);
 
@@ -39,14 +43,19 @@ export function RoomExperience() {
   }, [selected]);
 
   // hotspots and chips are inert while the camera is at (or returning from) Corverde
-  const interactive = !moving && selected === null && !corverde.locked;
+  const domeLocked = desk.domeFocus !== "off";
+  const interactive = !moving && selected === null && !corverde.locked && !domeLocked;
   // hold the camera still while something lies in front of it, so the 3D object stays under its page
   const reading =
     (desk.item !== null && isReadable(desk.item)) ||
     library.book !== null ||
     drawer.stage >= 2 ||
     photos.stage >= 1 ||
-    windowNav.message !== null;
+    windowNav.message !== null ||
+    desk.domeMessage !== null ||
+    desk.domeFocus === "active" ||
+    // the computer's window lies over its glass: no parallax drift while the screen is lit
+    computer.on;
 
   const select = useCallback((id: HotspotId) => {
     setHovered(null);
@@ -89,9 +98,35 @@ export function RoomExperience() {
   const photoFlip = useCallback(() => dispatch({ type: "photoFlip" }), []);
   const photoSettled = useCallback((stage: PhotoStage) => dispatch({ type: "photoSettled", stage }), []);
 
+  const computerOpenApp = useCallback((app: ComputerApp) => dispatch({ type: "computerOpenApp", app }), []);
+  const computerOpenVideo = useCallback((id: string) => dispatch({ type: "computerOpenVideo", id }), []);
+
   const windowAtmosphere = useCallback((id: WindowAtmosphereId) => dispatch({ type: "windowAtmosphere", id }), []);
   const openWindowMessage = useCallback((id: WindowMessageId) => dispatch({ type: "openWindowMessage", id }), []);
   const windowMessageSettled = useCallback((id: WindowMessageId) => dispatch({ type: "windowMessageSettled", id }), []);
+  const focusDome = useCallback(() => {
+    leaveCloseUp();
+    setDomeHovered(false);
+    dispatch({ type: "focusDome" });
+  }, [leaveCloseUp]);
+  const onDomeFocusSettle = useCallback((leg: "in" | "out") => {
+    dispatch({ type: leg === "in" ? "domeFocusArrived" : "domeFocusLeft" });
+  }, []);
+  const domeMessageSettled = useCallback(
+    (id: CelestialDomeMessageId) => dispatch({ type: "domeMessageSettled", id }),
+    [],
+  );
+
+  const domeCanFocus =
+    desk.domeFocus === "off" &&
+    !desk.domeMessageClosing &&
+    !desk.item &&
+    !desk.closing &&
+    !desk.note &&
+    !desk.noteClosing &&
+    !moving &&
+    !corverde.locked &&
+    (selected === null || selected === "desk");
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -112,12 +147,38 @@ export function RoomExperience() {
           parallax={!coarse && !reading}
           lowPower={coarse}
           desk={{
-            enabled: selected === "desk" && !moving && !reading && !desk.closing,
+            enabled: selected === "desk" && !moving && !reading && !desk.closing && !domeLocked,
             item: desk.item,
             closing: desk.closing,
             hovered: hoveredItem,
             onOpen: openItem,
             onHover: setHoveredItem,
+            onRevealed: itemRevealed,
+            onSettled: itemSettled,
+          }}
+          dome={{
+            enabled: domeCanFocus,
+            focusPhase: desk.domeFocus,
+            message: desk.domeMessage,
+            messageClosing: desk.domeMessageClosing,
+            hovered: domeHovered,
+            onFocus: focusDome,
+            onHover: setDomeHovered,
+          }}
+          domeFocusPhase={desk.domeFocus}
+          onDomeFocusSettle={onDomeFocusSettle}
+          musicBox={{
+            enabled:
+              selected === "drawer" &&
+              !moving &&
+              drawer.stage === drawer.settled &&
+              drawer.stage < 2 &&
+              !desk.closing,
+            item: desk.item,
+            closing: desk.closing,
+            hovered: hoveredItem === "musicbox" ? "musicbox" : null,
+            onOpen: openItem,
+            onHover: (id) => setHoveredItem(id),
             onRevealed: itemRevealed,
             onSettled: itemSettled,
           }}
@@ -155,6 +216,7 @@ export function RoomExperience() {
           onHover={setHovered}
           onArrive={arrive}
           closeUp={corverde.rigCloseUp}
+          closeUpSpot={corverde.closeUpFocusSpot}
           onCloseUpSettle={corverde.onCloseUpSettle}
           onReady={() => setReady(true)}
           corverde={
@@ -178,11 +240,15 @@ export function RoomExperience() {
         onDrawerUp={drawerUp}
         photos={photos}
         window={windowNav}
+        computer={computer}
+        onComputerOpenApp={computerOpenApp}
+        onComputerOpenVideo={computerOpenVideo}
         soundOn={windowSoundOn}
         onSoundToggle={() => setWindowSoundOn((s) => !s)}
         onWindowAtmosphere={windowAtmosphere}
         onOpenWindowMessage={openWindowMessage}
         onWindowMessageSettled={windowMessageSettled}
+        onDomeMessageSettled={domeMessageSettled}
         onPhotoOpen={photoOpen}
         onPhotoFlip={photoFlip}
         hoveredItem={hoveredItem}
@@ -198,7 +264,12 @@ export function RoomExperience() {
         onSelect={select}
         onBack={back}
         closeUp={corverde.locked}
-        titleAccessory={<CorverdeSettings corverde={corverde} quiet={corverde.directive.reading} />}
+        titleAccessory={
+          <>
+            <LightSwitches quiet={corverde.directive.reading} />
+            <CorverdeSettings corverde={corverde} quiet={corverde.directive.reading} />
+          </>
+        }
       />
       <CorverdeLayer corverde={corverde} />
       <div className={styles.curtain} aria-hidden />
